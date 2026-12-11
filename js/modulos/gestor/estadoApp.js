@@ -41,12 +41,27 @@ export const state = {
     // --- PERSISTENCIA (LOCAL STORAGE) ---
     save() {
         const stateString = JSON.stringify(this.appState, (key, value) => {
-            if (key === 'history' || key === 'historyTitle' || key === 'historyIndex' || key === 'historyTitleIndex') {
+            if (
+                key === 'history' ||
+                key === 'historyTitle' ||
+                key === 'historyIndex' ||
+                key === 'historyTitleIndex' ||
+                key === 'globalHistory' ||
+                key === 'globalRedoHistory'
+            ) {
                 return undefined;
             }
             return value;
         });
-        localStorage.setItem('stickyNotesApp', stateString);
+        try {
+            localStorage.setItem('stickyNotesApp', stateString);
+        } catch (err) {
+            if (typeof document !== 'undefined') {
+                document.dispatchEvent(new CustomEvent('showToast', {
+                    detail: '⚠️ Almacenamiento lleno: no se pudieron guardar los últimos cambios.'
+                }));
+            }
+        }
         this.updateStorageIndicator();
     },
 
@@ -138,6 +153,7 @@ export const state = {
 
     // --- UTILIDADES DE ALMACENAMIENTO ---
     updateStorageIndicator() {
+        if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
         const LIMIT_BYTES = 5 * 1024 * 1024; // 5 MB
         let usedBytes = 0;
         try {

@@ -2,6 +2,7 @@ import { state } from './gestor/estadoApp.js';
 import { initializeTableros, switchBoard, deleteBoard } from './gestor/tableros.js';
 import { initializeNotasDOM, renderActiveBoard, createStickyNoteElement, bringToFront, isColorDark } from './gestor/notasDOM.js';
 import { initializeHotkeys } from './gestor/atajosTeclado.js';
+import { sanitizeHTML } from './utilidades/sanitizar.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     // Inicializar atajos globales
@@ -57,18 +58,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const { initializeNoteImageFeature, removeNoteImage } = noteImageModule;
 
     // --- ESCUCHADORES DE ATAJOS GLOBALES ---
+    function getTargetNoteElement() {
+        return document.querySelector('.stickynote.selected') ||
+            document.querySelector('.stickynote:hover') ||
+            document.querySelector('.stickynote.highlight');
+    }
+
     document.addEventListener('hotkey:delete', () => {
-        const targetNote = document.querySelector('.stickynote:hover') || document.querySelector('.stickynote.highlight');
+        const targetNote = getTargetNoteElement();
         if (targetNote && !targetNote.classList.contains('locked')) {
             moveNoteToTrash(targetNote.dataset.noteId);
         }
     });
 
     document.addEventListener('hotkey:duplicate', () => {
-        const targetNote = document.querySelector('.stickynote:hover');
+        const targetNote = getTargetNoteElement();
         if (targetNote) {
-            // Buscamos el botón de duplicar original del menú contextual para reciclar su lógica 
-            // o clonamos la nota directamente en el estado.
             const noteId = targetNote.dataset.noteId;
             const currentBoard = appState.boards[appState.activeBoardId];
             const originalNote = currentBoard.notes.find(n => n.id === noteId);
@@ -92,6 +97,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.addEventListener('hotkey:redo', () => {
         if (globalRedoBtn) globalRedoBtn.click();
+    });
+
+    document.addEventListener('hotkey:zoomReset', () => {
+        if (zoomResetBtn) zoomResetBtn.click();
+    });
+
+    document.addEventListener('hotkey:escape', () => {
+        document.querySelectorAll('.stickynote.selected').forEach(n => n.classList.remove('selected'));
+        hideContextMenu?.();
+        hideTabContextMenu?.();
+        hideColorPopover?.();
     });
 
     // --- SELECCIÓN DE ELEMENTOS DEL DOM ---
@@ -276,24 +292,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Re-habilitar después de 2 frames (DOM ya pintado)
         requestAnimationFrame(() => requestAnimationFrame(() => {
             document.body.classList.remove('no-palette-transition');
+            document.dispatchEvent(new CustomEvent('palettePositionChanged'));
         }));
     }
 
     function updatePalettePositionUI() {
         const pos = appState.palettePosition || 'left';
-        document.body.classList.toggle('palette-right',  pos === 'right');
-        document.body.classList.toggle('palette-top',    pos === 'top');
+        document.body.classList.toggle('palette-right', pos === 'right');
+        document.body.classList.toggle('palette-top', pos === 'top');
         document.body.classList.toggle('palette-bottom', pos === 'bottom');
 
         // En modos horizontales: limpiar estilos inline que el modo lateral
         // pudo haber dejado (margin-left del collapse animation, etc.)
         const palette = document.getElementById('note-palette');
         if (palette && (pos === 'top' || pos === 'bottom')) {
-            palette.style.marginLeft   = '';
-            palette.style.marginRight  = '';
-            palette.style.marginTop    = '';
+            palette.style.marginLeft = '';
+            palette.style.marginRight = '';
+            palette.style.marginTop = '';
             palette.style.marginBottom = '';
-            palette.style.width        = '';
+            palette.style.width = '';
             // Forzar visible (no colapsado) para que no se oculte lateralmente
             palette.classList.remove('palette-collapsed');
             palette.classList.add('palette-visible');
@@ -395,20 +412,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // --- FUNCIONES DE LÓGICA DE LA APP ---
-    function switchBoard(boardId, noteToHighlightId = null) {
-        if (boardId === appState.activeBoardId) return;
-        appState.activeBoardId = boardId;
-        saveState();
-        renderBoardList();
-        renderActiveBoard(); // renderActiveBoard ya llama a updateZoom que aplica el paneo
+    function switchBoard(boardId, noteToHighlightId = null, tabIndexToActivate = null) {
+        if (boardId === appState.activeBoardId && !noteToHighlightId) return;
+        if (boardId !== appState.activeBoardId) {
+            appState.activeBoardId = boardId;
+            saveState();
+            renderBoardList();
+            renderActiveBoard(); // renderActiveBoard ya llama a updateZoom que aplica el paneo
+        }
         searchInput.value = '';
         globalSearchResults.innerHTML = '';
         board.classList.remove('searching');
         if (noteToHighlightId) {
+            if (tabIndexToActivate !== null) {
+                const targetNote = appState.boards[boardId]?.notes.find(n => n.id === noteToHighlightId);
+                if (targetNote && targetNote.tabs?.[tabIndexToActivate]) {
+                    targetNote.activeTab = tabIndexToActivate;
+                    saveState();
+                    renderActiveBoard(false, true);
+                }
+            }
             setTimeout(() => {
-                const noteEl = board.querySelector(`.stickynote[data-note-id="${noteToHighlightId}"]`); // Esto puede no funcionar como se espera con el paneo
+                const noteEl = board.querySelector(`.stickynote[data-note-id="${noteToHighlightId}"]`);
                 if (noteEl) {
-                    noteEl.classList.add('highlight');
+                    document.querySelectorAll('.stickynote.selected').forEach(n => n.classList.remove('selected'));
+                    noteEl.classList.add('selected', 'highlight');
                     noteEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     setTimeout(() => noteEl.classList.remove('highlight'), 2500);
                 }
@@ -428,13 +456,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     function editBoardName(boardId) {
         const boardData = appState.boards[boardId];
         if (!boardData) return;
-        const newName = prompt("Nuevo nombre para el tablero:", boardData.name);
-        if (newName && newName.trim() !== '') {
-            boardData.name = newName.trim();
-            saveState();
+
+        const li = boardList.querySelector(`li[data-board-id="${boardId}"]`);
+        const nameSpan = li?.querySelector('.board-name-text');
+        if (!nameSpan || li.querySelector('.board-rename-input')) return;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'board-rename-input';
+        input.value = boardData.name;
+        input.maxLength = 50;
+        input.setAttribute('aria-label', 'Nuevo nombre del tablero');
+
+        let finished = false;
+        const finishRename = (save) => {
+            if (finished) return;
+            finished = true;
+            const trimmed = input.value.trim();
+            if (save && trimmed && trimmed !== boardData.name) {
+                boardData.name = trimmed;
+                saveState();
+                showToast(`Tablero renombrado a "${boardData.name}".`);
+            }
             renderBoardList();
-            showToast(`Tablero renombrado a "${boardData.name}".`);
-        }
+        };
+
+        input.addEventListener('click', (e) => e.stopPropagation());
+        input.addEventListener('keydown', (e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') finishRename(true);
+            else if (e.key === 'Escape') finishRename(false);
+        });
+        input.addEventListener('blur', () => finishRename(true));
+
+        nameSpan.replaceWith(input);
+        input.focus();
+        input.select();
     }
 
     async function deleteBoard(boardId) {
@@ -517,17 +574,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         board.classList.add('searching');
         Object.values(appState.boards).forEach(currentBoard => {
             currentBoard.notes.forEach(note => {
-                const tempDiv = document.createElement('div');
-                tempDiv.innerHTML = note.tabs.map(tab => `${tab.title} ${tab.content}`).join(' ');
-                const noteText = tempDiv.textContent || tempDiv.innerText || "";
-                const isMatch = noteText.toLowerCase().includes(searchTerm);
+                let matchedTabIndex = -1;
+                const tabTexts = note.tabs.map((tab, idx) => {
+                    const tmp = document.createElement('div');
+                    tmp.innerHTML = `${tab.title || ''} ${tab.content || ''}`;
+                    const text = tmp.textContent || tmp.innerText || '';
+                    if (matchedTabIndex === -1 && text.toLowerCase().includes(searchTerm)) {
+                        matchedTabIndex = idx;
+                    }
+                    return text;
+                });
+                const noteText = tabTexts.join(' ');
+                const isMatch = matchedTabIndex !== -1;
+
                 if (currentBoard.id === appState.activeBoardId) {
-                    board.querySelector(`.stickynote[data-note-id="${note.id}"]`)?.classList.toggle('highlight', isMatch);
+                    const noteEl = board.querySelector(`.stickynote[data-note-id="${note.id}"]`);
+                    noteEl?.classList.toggle('highlight', isMatch);
+                    if (isMatch && note.activeTab !== matchedTabIndex) {
+                        noteEl?.querySelector(`.stickynote-tab[data-tab-index="${matchedTabIndex}"]`)?.click();
+                    }
                 } else if (isMatch) {
                     const resultItem = document.createElement('div');
                     resultItem.className = 'search-result-item';
-                    resultItem.innerHTML = `<span class="board-name">${currentBoard.name}</span><span class="note-snippet">${noteText.substring(0, 100)}</span>`;
-                    resultItem.addEventListener('click', () => switchBoard(currentBoard.id, note.id));
+                    const boardNameSpan = document.createElement('span');
+                    boardNameSpan.className = 'board-name';
+                    boardNameSpan.textContent = currentBoard.name;
+                    const snippetSpan = document.createElement('span');
+                    snippetSpan.className = 'note-snippet';
+                    snippetSpan.textContent = noteText.trim().substring(0, 100);
+                    resultItem.appendChild(boardNameSpan);
+                    resultItem.appendChild(snippetSpan);
+                    resultItem.addEventListener('click', () => switchBoard(currentBoard.id, note.id, matchedTabIndex));
                     globalSearchResults.appendChild(resultItem);
                 }
             });
@@ -552,8 +629,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         title.contentEditable = !noteData.locked;
         title.className = "stickynote-title";
         title.setAttribute("placeholder", "Título...");
-        title.innerHTML = noteData.tabs[noteData.activeTab].title || '';
-        
+        title.innerHTML = sanitizeHTML(noteData.tabs[noteData.activeTab].title || '');
+
         // --- INICIO SISTEMA DESHACER LOCAL (TÍTULO) ---
         let titleDebounceTimer;
         const guardarHistorialTitulo = (newTitle) => {
@@ -564,7 +641,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             const historyArr = noteData.tabs[activeTab].historyTitle;
             let currentIndex = noteData.tabs[activeTab].historyTitleIndex;
-            
+
             if (currentIndex < historyArr.length - 1) {
                 historyArr.length = currentIndex + 1;
             }
@@ -592,7 +669,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 guardarHistorialTitulo(newTitle);
                 saveState();
                 const tabPart = sticky.querySelector(`.stickynote-tab[data-tab-index="${noteData.activeTab}"] .stickynote-tab-part[data-part="title"]`);
-                if(tabPart) {
+                if (tabPart) {
                     tabPart.classList.toggle('filled', !!newTitle.trim());
                     tabPart.classList.toggle('empty', !newTitle.trim());
                 }
@@ -610,8 +687,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         content.className = `stickynote-text active`;
         content.dataset.tabIndex = noteData.activeTab;
         content.setAttribute("placeholder", "Escribe algo...");
-        content.innerHTML = noteData.tabs[noteData.activeTab].content || '';
-        
+        content.innerHTML = sanitizeHTML(noteData.tabs[noteData.activeTab].content || '');
+
         let debounceTimer;
         const guardarHistorialTexto = (newContent, tabIndex) => {
             if (!noteData.tabs[tabIndex].history) {
@@ -620,7 +697,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             const historyArr = noteData.tabs[tabIndex].history;
             let currentIndex = noteData.tabs[tabIndex].historyIndex;
-            
+
             if (currentIndex < historyArr.length - 1) {
                 historyArr.length = currentIndex + 1;
             }
@@ -649,7 +726,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 guardarHistorialTexto(newContent, currentTab);
                 saveState();
                 const tabPart = sticky.querySelector(`.stickynote-tab[data-tab-index="${currentTab}"] .stickynote-tab-part[data-part="content"]`);
-                if(tabPart) {
+                if (tabPart) {
                     tabPart.classList.toggle('filled', !!newContent.trim());
                     tabPart.classList.toggle('empty', !newContent.trim());
                 }
@@ -663,25 +740,70 @@ document.addEventListener('DOMContentLoaded', async () => {
             const tab = document.createElement('div');
             tab.className = `stickynote-tab ${i === noteData.activeTab ? 'active' : ''}`;
             tab.dataset.tabIndex = i;
+            if (noteData.tabs[i]?.customName) {
+                tab.title = noteData.tabs[i].customName;
+                tab.dataset.customName = noteData.tabs[i].customName;
+            }
             tab.innerHTML = `<span class="stickynote-tab-part ${noteData.tabs[i]?.title?.trim() ? 'filled' : 'empty'}" data-part="title">Título</span><span class="stickynote-tab-part ${noteData.tabs[i]?.content?.trim() ? 'filled' : 'empty'}" data-part="content">Cuerpo</span>`;
-            
+
             tab.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (noteData.activeTab === i) return;
 
                 content.blur();
-                
+
                 noteData.activeTab = i;
                 saveState();
-                
+
                 sticky.querySelector('.stickynote-tab.active')?.classList.remove('active');
                 tab.classList.add('active');
-                
+
                 content.dataset.tabIndex = i;
-                content.innerHTML = noteData.tabs[i].content || '';
-                title.innerHTML = noteData.tabs[i].title || '';
+                content.innerHTML = sanitizeHTML(noteData.tabs[i].content || '');
+                title.innerHTML = sanitizeHTML(noteData.tabs[i].title || '');
             });
-            
+
+            tab.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if (noteData.locked || tabContainer.querySelector('.stickynote-tab-rename-input')) return;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'stickynote-tab-rename-input';
+                input.placeholder = `Pestaña ${i + 1}`;
+                input.value = noteData.tabs[i].customName || '';
+                input.maxLength = 24;
+
+                let done = false;
+                const finish = (save) => {
+                    if (done) return;
+                    done = true;
+                    if (save) {
+                        const val = input.value.trim();
+                        noteData.tabs[i].customName = val;
+                        if (val) {
+                            tab.title = val;
+                            tab.dataset.customName = val;
+                        } else {
+                            tab.removeAttribute('title');
+                            delete tab.dataset.customName;
+                        }
+                        saveState();
+                    }
+                    input.remove();
+                };
+
+                input.addEventListener('click', ev => ev.stopPropagation());
+                input.addEventListener('keydown', ev => {
+                    ev.stopPropagation();
+                    if (ev.key === 'Enter') finish(true);
+                    else if (ev.key === 'Escape') finish(false);
+                });
+                input.addEventListener('blur', () => finish(true));
+                tabContainer.appendChild(input);
+                input.focus();
+                input.select();
+            });
+
             tab.addEventListener('contextmenu', (e) => {
                 e.preventDefault(); e.stopPropagation();
                 contextMenuTabInfo = { noteId: noteData.id, tabIndex: i };
@@ -755,7 +877,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             // --- FIN IMAGEN ---
             contextMenu.classList.remove('hidden');
             const rect = contextMenu.getBoundingClientRect();
-            
+
             let topPosition = e.clientY;
             let leftPosition = e.clientX;
 
@@ -778,7 +900,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function showTabContextMenu(x, y) {
         hideContextMenu();
         tabContextMenu.classList.remove('hidden');
-        
+
         const rect = tabContextMenu.getBoundingClientRect();
         let topPosition = y;
         let leftPosition = x;
@@ -862,19 +984,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function deleteNoteFromContext() {
         if (!contextMenuNoteId) return;
-        
+
         const noteId = contextMenuNoteId;
         hideContextMenu();
-        
+
         const performDelete = () => moveNoteToTrash(noteId);
 
         if (appState.promptBeforeDeleteNote) {
             const userRes = await showConfirmationModal(
-                "Eliminar Nota", 
+                "Eliminar Nota",
                 "¿Estás seguro de que quieres eliminar esta nota? No te preocupes, puedes recuperarla después desde la pestaña de Papelera o usando el botón Deshacer.",
                 true
             );
-            
+
             if (userRes.dontAskAgain) {
                 appState.promptBeforeDeleteNote = false;
                 saveState();
@@ -1022,7 +1144,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function showConfirmationModal(title, message, showDontAskToggle = false) {
         confirmationModal.querySelector('.modal-title').textContent = title;
         confirmationModal.querySelector('.modal-body p').textContent = message;
-        
+
         const dontAskContainer = confirmationModal.querySelector('.dont-ask-again-container');
         if (dontAskContainer) {
             dontAskContainer.style.display = showDontAskToggle ? 'flex' : 'none';
@@ -1040,7 +1162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!resolveConfirmationPromise) return;
 
         const dontAskAgain = confirmDontAskAgain.checked;
-        
+
         resolveConfirmationPromise({ confirmed, dontAskAgain });
         confirmationModal.classList.add('hidden');
         resolveConfirmationPromise = null;
@@ -1088,7 +1210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         promptModal.querySelector('.modal-title').textContent = title;
         promptModal.querySelector('.modal-body p').textContent = message;
         promptInput.value = defaultValue;
-        
+
         promptModal.classList.remove('hidden');
         setTimeout(() => promptInput.focus(), 50);
 
@@ -1101,7 +1223,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function handlePrompt(confirmed) {
         if (!resolvePromptPromise) return;
-        
+
         const value = confirmed ? promptInput.value : null;
         resolvePromptPromise(value);
         promptModal.classList.add('hidden');
@@ -1145,7 +1267,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         promptModal.addEventListener('click', (e) => {
             if (e.target === promptModal) handlePrompt(false);
         });
-        
+
         // Efecto hover y focus para el input
         promptInput.addEventListener('focus', () => promptInput.style.borderColor = 'var(--primary-color, #4a90e2)');
         promptInput.addEventListener('blur', () => promptInput.style.borderColor = 'rgba(255, 255, 255, 0.2)');
@@ -1200,11 +1322,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         const menuRect = contextMenu.getBoundingClientRect();
         colorPopover.classList.remove('hidden');
-        
+
         const popoverRect = colorPopover.getBoundingClientRect();
         let topPosition = menuRect.top;
         let leftPosition = menuRect.right + 10;
-        
+
         // Adjust if it goes outside the viewport right edge (show on the left side of menu instead)
         if (leftPosition + popoverRect.width > window.innerWidth) {
             leftPosition = menuRect.left - popoverRect.width - 10;
@@ -1216,7 +1338,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         colorPopover.style.top = `${topPosition}px`;
         colorPopover.style.left = `${leftPosition}px`;
-        
+
         hideContextMenu();
     }
 
@@ -1339,7 +1461,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // --- SISTEMA DESHACER (UNDO) / REHACER (REDO) GLOBAL ---
         // Exponer registrarComando globalmente para que lo usen otros módulos (como papelera.js)
-        window.registrarComando = function(comando) {
+        window.registrarComando = function (comando) {
             appState.globalHistory.push(comando);
             appState.globalRedoHistory = []; // Si se hace una nueva acción, se pierde el futuro
             // Limitar a los últimos 50 comandos para evitar sobreconsumo de memoria
@@ -1352,20 +1474,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         const deshacerGlobal = () => {
             if (appState.globalHistory && appState.globalHistory.length > 0) {
                 const ultimoComando = appState.globalHistory.pop();
-                
+
                 // Lógica para deshacer BORRAR_NOTA
                 if (ultimoComando.tipo === 'BORRAR_NOTA') {
                     const noteToRestore = ultimoComando.datos.nota;
                     const boardId = ultimoComando.datos.boardId;
                     const connectionsToRestore = ultimoComando.datos.conexiones || [];
-                    
+
                     // Buscar en la papelera y removerla (si sigue ahí)
                     appState.trash = appState.trash.filter(n => n.id !== noteToRestore.id);
-                    
+
                     // Insertar de vuelta en el tablero correspondiente
                     if (appState.boards[boardId]) {
                         appState.boards[boardId].notes.push(noteToRestore);
-                        
+
                         // Restaurar conexiones si las había
                         if (connectionsToRestore.length > 0) {
                             if (!appState.boards[boardId].connections) {
@@ -1373,17 +1495,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                             }
                             appState.boards[boardId].connections.push(...connectionsToRestore);
                         }
-                        
+
                         // Guardar para rehacer
                         if (!appState.globalRedoHistory) appState.globalRedoHistory = [];
                         appState.globalRedoHistory.push(ultimoComando);
 
                         saveState();
                         showToast('Deshacer global: Nota restaurada', 1500);
-                        
+
                         // Si el tablero activo es donde se restauró, renderizar notas y líneas
                         if (appState.activeBoardId === boardId) {
-                            renderActiveBoard(); 
+                            renderActiveBoard();
                             if (typeof renderConnections === 'function') {
                                 renderConnections();
                             } else {
@@ -1396,37 +1518,37 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 }
             } else {
-                showToast('Nada que deshacer', 1500); 
+                showToast('Nada que deshacer', 1500);
             }
         };
 
         const rehacerGlobal = () => {
             if (appState.globalRedoHistory && appState.globalRedoHistory.length > 0) {
                 const ultimoDeshacer = appState.globalRedoHistory.pop();
-                
+
                 if (ultimoDeshacer.tipo === 'BORRAR_NOTA') {
                     const noteId = ultimoDeshacer.datos.nota.id;
                     const boardId = ultimoDeshacer.datos.boardId;
-                    
+
                     if (appState.boards[boardId]) {
                         // Volver a borrar la nota
                         const index = appState.boards[boardId].notes.findIndex(n => n.id === noteId);
                         if (index !== -1) {
                             const noteParaBorrar = appState.boards[boardId].notes.splice(index, 1)[0];
-                            
+
                             // Remover conexiones nuevamente
                             if (appState.boards[boardId].connections) {
                                 appState.boards[boardId].connections = appState.boards[boardId].connections.filter(c => c.from !== noteId && c.to !== noteId);
                             }
-                            
+
                             appState.trash.push(noteParaBorrar);
-                            
+
                             // Devolver a globalHistory
                             appState.globalHistory.push(ultimoDeshacer);
-                            
+
                             saveState();
                             showToast('Rehacer global: Nota eliminada', 1500);
-                            
+
                             if (appState.activeBoardId === boardId) {
                                 renderActiveBoard();
                                 if (typeof renderConnections === 'function') {
@@ -1452,29 +1574,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const noteId = noteElement.dataset.noteId;
                 const currentBoard = appState.boards[appState.activeBoardId];
                 const noteData = currentBoard.notes.find(n => n.id === noteId);
-                
+
                 // Determinar si es título o contenido
                 let historyArr, historyIndexKey, updateFieldKey;
                 const isText = activeEditor.classList.contains('stickynote-text');
                 const isTitle = activeEditor.classList.contains('stickynote-title');
                 let tabIndex = noteData.activeTab;
-                
+
                 if (isText) {
                     tabIndex = parseInt(activeEditor.dataset.tabIndex, 10);
                     const tabD = noteData.tabs[tabIndex];
-                    if(!tabD.history) { tabD.history = [tabD.content || '']; tabD.historyIndex = 0; }
+                    if (!tabD.history) { tabD.history = [tabD.content || '']; tabD.historyIndex = 0; }
                     historyArr = tabD.history; historyIndexKey = 'historyIndex'; updateFieldKey = 'content';
                 } else if (isTitle) {
                     const tabD = noteData.tabs[tabIndex];
-                    if(!tabD.historyTitle) { tabD.historyTitle = [tabD.title || '']; tabD.historyTitleIndex = 0; }
+                    if (!tabD.historyTitle) { tabD.historyTitle = [tabD.title || '']; tabD.historyTitleIndex = 0; }
                     historyArr = tabD.historyTitle; historyIndexKey = 'historyTitleIndex'; updateFieldKey = 'title';
                 }
-                
+
                 if (historyArr) {
                     const tabData = noteData.tabs[tabIndex];
                     const currentText = activeEditor.innerHTML;
                     let idx = tabData[historyIndexKey];
-                    
+
                     // Si hay texto no guardado, lo guardamos antes de retroceder
                     if (currentText !== historyArr[idx]) {
                         // Cortamos el futuro si existía (no debería, porque estamos tipeando de nuevo)
@@ -1483,14 +1605,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                         idx = historyArr.length - 1;
                         tabData[historyIndexKey] = idx;
                     }
-                    
+
                     if (idx > 0) {
                         idx--;
                         tabData[historyIndexKey] = idx;
                         const restoredText = historyArr[idx];
                         activeEditor.innerHTML = restoredText;
                         tabData[updateFieldKey] = restoredText;
-                        
+
                         // Cursor al final
                         const selection = window.getSelection();
                         const range = document.createRange();
@@ -1498,7 +1620,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         range.collapse(false);
                         selection.removeAllRanges();
                         selection.addRange(range);
-                        
+
                         saveState();
                         showToast('Deshacer local', 800);
                     }
@@ -1512,39 +1634,39 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const noteId = noteElement.dataset.noteId;
                 const currentBoard = appState.boards[appState.activeBoardId];
                 const noteData = currentBoard.notes.find(n => n.id === noteId);
-                
+
                 let historyArr, historyIndexKey, updateFieldKey;
                 const isText = activeEditor.classList.contains('stickynote-text');
                 const isTitle = activeEditor.classList.contains('stickynote-title');
                 let tabIndex = noteData.activeTab;
-                
+
                 if (isText) {
                     tabIndex = parseInt(activeEditor.dataset.tabIndex, 10);
-                    historyArr = noteData.tabs[tabIndex].history; 
+                    historyArr = noteData.tabs[tabIndex].history;
                     historyIndexKey = 'historyIndex'; updateFieldKey = 'content';
                 } else if (isTitle) {
-                    historyArr = noteData.tabs[tabIndex].historyTitle; 
+                    historyArr = noteData.tabs[tabIndex].historyTitle;
                     historyIndexKey = 'historyTitleIndex'; updateFieldKey = 'title';
                 }
-                
+
                 if (historyArr) {
                     const tabData = noteData.tabs[tabIndex];
                     let idx = tabData[historyIndexKey];
-                    
+
                     if (idx < historyArr.length - 1) {
                         idx++;
                         tabData[historyIndexKey] = idx;
                         const restoredText = historyArr[idx];
                         activeEditor.innerHTML = restoredText;
                         tabData[updateFieldKey] = restoredText;
-                        
+
                         const selection = window.getSelection();
                         const range = document.createRange();
                         range.selectNodeContents(activeEditor);
                         range.collapse(false);
                         selection.removeAllRanges();
                         selection.addRange(range);
-                        
+
                         saveState();
                         showToast('Rehacer local', 800);
                     }
@@ -1553,11 +1675,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const ejecutarDeshacer = () => {
-            const isEditingText = document.activeElement && 
-                                (document.activeElement.tagName === 'INPUT' || 
-                                 document.activeElement.tagName === 'TEXTAREA' || 
-                                 document.activeElement.isContentEditable);
-            
+            const isEditingText = document.activeElement &&
+                (document.activeElement.tagName === 'INPUT' ||
+                    document.activeElement.tagName === 'TEXTAREA' ||
+                    document.activeElement.isContentEditable);
+
             if (!isEditingText) {
                 deshacerGlobal();
             } else {
@@ -1566,10 +1688,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const ejecutarRehacer = () => {
-            const isEditingText = document.activeElement && 
-                                (document.activeElement.tagName === 'INPUT' || 
-                                 document.activeElement.tagName === 'TEXTAREA' || 
-                                 document.activeElement.isContentEditable);
+            const isEditingText = document.activeElement &&
+                (document.activeElement.tagName === 'INPUT' ||
+                    document.activeElement.tagName === 'TEXTAREA' ||
+                    document.activeElement.isContentEditable);
             if (isEditingText) {
                 rehacerLocal(document.activeElement);
             } else {
@@ -1595,7 +1717,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const setSidebarCollapsed = (collapsed) => {
             appState.isSidebarCollapsed = collapsed;
             boardManager.classList.toggle('collapsed', collapsed);
-            boardManager.style.marginLeft = collapsed ? `-${boardManager.offsetWidth}px` : '';
+            boardManager.style.marginLeft = collapsed ? `-${boardManager.offsetWidth + 4}px` : '';
             smoothLineUpdateOnToggle();
             saveState();
         };
@@ -1654,42 +1776,161 @@ document.addEventListener('DOMContentLoaded', async () => {
         handleTabSwitching();
 
         const paletteScrollContainer = document.querySelector("#palette-scroll-container");
-        const scrollIndicatorUp = paletteScrollContainer.previousElementSibling;
-        const scrollIndicator = paletteScrollContainer.nextElementSibling;
-        const updateScrollIndicator = () => {
-            const { scrollTop, scrollHeight, clientHeight } = paletteScrollContainer;
-            const isScrollable = scrollHeight > clientHeight;
-            const showDown = isScrollable && scrollTop + clientHeight < scrollHeight - 10;
-            const showUp = isScrollable && scrollTop > 10;
-            scrollIndicator.style.opacity = showDown ? '1' : '0';
-            scrollIndicatorUp.style.opacity = showUp ? '1' : '0';
-            scrollIndicator.classList.toggle('visible', showDown);
-            scrollIndicatorUp.classList.toggle('visible', showUp);
-        };
-        let lastScrollTop = paletteScrollContainer.scrollTop;
-        paletteScrollContainer.addEventListener('scroll', () => {
-            const currentScrollTop = paletteScrollContainer.scrollTop;
-            const direction = currentScrollTop > lastScrollTop ? 'down' : 'up';
-            lastScrollTop = currentScrollTop;
+        const updateScrollIndicator = () => { };
 
-            // Trigger cinematic animation in the correct direction
-            if (direction === 'down') {
-                scrollIndicator.classList.remove('scrolling-down');
-                void scrollIndicator.offsetWidth; // reflow to restart animation
-                scrollIndicator.classList.add('scrolling-down');
-                scrollIndicator.addEventListener('animationend', () => scrollIndicator.classList.remove('scrolling-down'), { once: true });
-            } else {
-                scrollIndicatorUp.classList.remove('scrolling-up');
-                void scrollIndicatorUp.offsetWidth;
-                scrollIndicatorUp.classList.add('scrolling-up');
-                scrollIndicatorUp.addEventListener('animationend', () => scrollIndicatorUp.classList.remove('scrolling-up'), { once: true });
+        // --- EFECTO ACORDEÓN 3D MODERNO (VERTICAL Y HORIZONTAL) ---
+        let dockPointerX = null;
+        let dockPointerY = null;
+        let dockRafId = null;
+        const updateDockMagnification = () => {
+            dockRafId = null;
+            const isHorizontal = appState.palettePosition === 'top' || appState.palettePosition === 'bottom';
+            const notes = paletteScrollContainer.querySelectorAll('.palette-note');
+            const containerRect = paletteScrollContainer.getBoundingClientRect();
+
+            if (isHorizontal) {
+                const focusX = dockPointerX !== null ? dockPointerX : containerRect.left + containerRect.width / 2;
+                const radius = 150;
+                notes.forEach(note => {
+                    note.style.removeProperty('--dock-rx');
+                    note.style.removeProperty('--dock-ty');
+                    const rect = note.getBoundingClientRect();
+                    if (rect.right < containerRect.left - radius || rect.left > containerRect.right + radius) {
+                        note.style.setProperty('--dock-ry', rect.left < focusX ? '36deg' : '-36deg');
+                        note.style.setProperty('--dock-tx', rect.left < focusX ? '-14px' : '14px');
+                        note.style.setProperty('--dock-tz', '0px');
+                        note.style.removeProperty('box-shadow');
+                        return;
+                    }
+                    const noteCenterX = rect.left + rect.width / 2;
+                    const signedDist = Math.max(-1, Math.min(1, (noteCenterX - focusX) / radius));
+                    const absDist = Math.abs(signedDist);
+                    const influence = 0.5 * (1 + Math.cos(Math.PI * absDist));
+
+                    // Apertura tipo acordeón en X + abanico 3D en Y
+                    const ry = -Math.tanh(signedDist * 2.2) * 38;
+                    const tx = Math.tanh(signedDist * 2.4) * 14;
+                    const tz = influence * 22;
+
+                    note.style.setProperty('--dock-ry', `${ry.toFixed(1)}deg`);
+                    note.style.setProperty('--dock-tx', `${tx.toFixed(1)}px`);
+                    note.style.setProperty('--dock-tz', `${tz.toFixed(1)}px`);
+                    note.style.zIndex = String(Math.round(10 + influence * 200));
+                    if (influence > 0.72) {
+                        note.style.boxShadow = `0 8px 18px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.24)`;
+                    } else {
+                        note.style.removeProperty('box-shadow');
+                    }
+                });
+                return;
             }
 
-            updateScrollIndicator();
-            const { scrollTop, scrollHeight, clientHeight } = paletteScrollContainer;
-            const blockHeight = scrollHeight / 4;
-            if (scrollTop + clientHeight >= blockHeight * 3) paletteScrollContainer.scrollTop -= blockHeight;
-            else if (scrollTop <= blockHeight) paletteScrollContainer.scrollTop += blockHeight;
+            const focusY = dockPointerY !== null ? dockPointerY : containerRect.top + containerRect.height / 2;
+            const radius = 140;
+
+            notes.forEach(note => {
+                note.style.removeProperty('--dock-ry');
+                note.style.removeProperty('--dock-tx');
+                const rect = note.getBoundingClientRect();
+                if (rect.bottom < containerRect.top - radius || rect.top > containerRect.bottom + radius) {
+                    note.style.setProperty('--dock-rx', rect.top < focusY ? '34deg' : '-34deg');
+                    note.style.setProperty('--dock-ty', rect.top < focusY ? '-14px' : '14px');
+                    note.style.setProperty('--dock-tz', '0px');
+                    note.style.removeProperty('box-shadow');
+                    return;
+                }
+                const noteCenterY = rect.top + rect.height / 2;
+                const signedDist = Math.max(-1, Math.min(1, (noteCenterY - focusY) / radius));
+                const absDist = Math.abs(signedDist);
+                const influence = 0.5 * (1 + Math.cos(Math.PI * absDist));
+
+                // Apertura suave tipo acordeón: las notas se separan del foco y rotan en 3D
+                const rx = -Math.tanh(signedDist * 2.2) * 36;
+                const ty = Math.tanh(signedDist * 2.4) * 14;
+                const tz = influence * 24;
+
+                note.style.setProperty('--dock-rx', `${rx.toFixed(1)}deg`);
+                note.style.setProperty('--dock-ty', `${ty.toFixed(1)}px`);
+                note.style.setProperty('--dock-tz', `${tz.toFixed(1)}px`);
+                note.style.zIndex = String(Math.round(10 + influence * 200));
+                if (influence > 0.72) {
+                    note.style.boxShadow = `0 10px 22px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.24)`;
+                } else {
+                    note.style.removeProperty('box-shadow');
+                }
+            });
+        };
+
+        const scheduleDockUpdate = () => {
+            if (!dockRafId) {
+                dockRafId = requestAnimationFrame(updateDockMagnification);
+            }
+        };
+
+        paletteScrollContainer.addEventListener('mousemove', (e) => {
+            dockPointerX = e.clientX;
+            dockPointerY = e.clientY;
+            scheduleDockUpdate();
+        });
+        paletteScrollContainer.addEventListener('mouseleave', () => {
+            dockPointerX = null;
+            dockPointerY = null;
+            scheduleDockUpdate();
+        });
+        const BLOCK_COUNT = 6;
+        let isWrappingScroll = false;
+
+        const centerInfiniteScroll = () => {
+            const isHorizontal = appState.palettePosition === 'top' || appState.palettePosition === 'bottom';
+            isWrappingScroll = true;
+            if (isHorizontal) {
+                const blockW = paletteScrollContainer.scrollWidth / BLOCK_COUNT;
+                if (blockW > 0) paletteScrollContainer.scrollLeft = blockW * 2;
+            } else {
+                const blockH = paletteScrollContainer.scrollHeight / BLOCK_COUNT;
+                if (blockH > 0) paletteScrollContainer.scrollTop = blockH * 2;
+            }
+            requestAnimationFrame(() => { isWrappingScroll = false; });
+        };
+
+        document.addEventListener('palettePositionChanged', () => {
+            centerInfiniteScroll();
+            scheduleDockUpdate();
+        });
+
+        paletteScrollContainer.addEventListener('scroll', () => {
+            if (isWrappingScroll) return;
+            const isHorizontal = appState.palettePosition === 'top' || appState.palettePosition === 'bottom';
+            if (isHorizontal) {
+                const blockW = paletteScrollContainer.scrollWidth / BLOCK_COUNT;
+                if (blockW > 0) {
+                    const pos = paletteScrollContainer.scrollLeft;
+                    if (pos < blockW) {
+                        isWrappingScroll = true;
+                        paletteScrollContainer.scrollLeft = pos + blockW;
+                        requestAnimationFrame(() => { isWrappingScroll = false; });
+                    } else if (pos >= blockW * 4) {
+                        isWrappingScroll = true;
+                        paletteScrollContainer.scrollLeft = pos - blockW;
+                        requestAnimationFrame(() => { isWrappingScroll = false; });
+                    }
+                }
+            } else {
+                const blockH = paletteScrollContainer.scrollHeight / BLOCK_COUNT;
+                if (blockH > 0) {
+                    const pos = paletteScrollContainer.scrollTop;
+                    if (pos < blockH) {
+                        isWrappingScroll = true;
+                        paletteScrollContainer.scrollTop = pos + blockH;
+                        requestAnimationFrame(() => { isWrappingScroll = false; });
+                    } else if (pos >= blockH * 4) {
+                        isWrappingScroll = true;
+                        paletteScrollContainer.scrollTop = pos - blockH;
+                        requestAnimationFrame(() => { isWrappingScroll = false; });
+                    }
+                }
+            }
+            scheduleDockUpdate();
         }, { passive: true });
 
         // Si el contenedor está vacío (no se cargó del caché en HTML), generamos la paleta
@@ -1698,12 +1939,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const fullPalette = [];
             rainbowColors.forEach(color => {
                 const [h, s, l] = hexToHsl(color);
-                for (let i = -2; i <= 2; i++) {
-                    fullPalette.push(hslToHex(h, s, Math.max(0.15, Math.min(0.95, l + i * 0.08))));
+                for (let i = -1; i <= 1; i++) {
+                    fullPalette.push(hslToHex(h, s, Math.max(0.18, Math.min(0.92, l + i * 0.12))));
                 }
             });
-            const extendedColors = [...fullPalette, ...fullPalette, ...fullPalette, ...fullPalette];
-            
+            const extendedColors = [];
+            for (let r = 0; r < BLOCK_COUNT; r++) extendedColors.push(...fullPalette);
+
             extendedColors.forEach((color, index) => {
                 const paletteNote = document.createElement("div");
                 paletteNote.className = `palette-note ${isColorDark(color) ? 'dark-theme' : ''}`;
@@ -1711,22 +1953,189 @@ document.addEventListener('DOMContentLoaded', async () => {
                 paletteNote.dataset.color = color;
                 paletteNote.style.top = `${index * 22}px`;
                 paletteNote.style.zIndex = extendedColors.length - index;
-                paletteNote.style.transform = `perspective(600px) rotateX(25deg) rotateZ(${(Math.random() - 0.5) * 4}deg)`;
                 paletteNote.style.animationDelay = `${Math.min(index * 0.015, 0.5)}s`;
                 paletteScrollContainer.appendChild(paletteNote);
             });
 
             // Guardar en caché para la próxima vez
             try {
-                localStorage.setItem('stickyNotesPaletteCache', paletteScrollContainer.innerHTML);
-            } catch(e) {}
+                localStorage.setItem('stickyNotesPaletteCache_v6', paletteScrollContainer.innerHTML);
+            } catch (e) { }
         }
-        paletteScrollContainer.scrollTop = paletteScrollContainer.scrollHeight / 4;
-        setTimeout(updateScrollIndicator, 100);
+        centerInfiniteScroll();
+        setTimeout(() => {
+            scheduleDockUpdate();
+        }, 100);
+
+        // --- SELECTOR DE COLOR PERSONALIZADO GLASSMORPHISM (+) ---
+        const customColorBtn = document.getElementById('palette-custom-color-btn');
+        const customPopover = document.getElementById('custom-note-color-popover');
+        const svArea = document.getElementById('cncp-sv-area');
+        const svThumb = document.getElementById('cncp-sv-thumb');
+        const hueSlider = document.getElementById('cncp-hue-slider');
+        const notePreview = document.getElementById('cncp-note-preview');
+        const hexInput = document.getElementById('cncp-hex-input');
+        const quickSwatchesEl = document.getElementById('cncp-quick-swatches');
+        const createCustomBtn = document.getElementById('cncp-create-btn');
+        const closeCustomBtn = document.getElementById('cncp-close-btn');
+
+        const createCenteredNoteWithColor = (chosenColor) => {
+            const currentBoard = appState.boards[appState.activeBoardId];
+            if (!currentBoard) return;
+            board.querySelector('.welcome-message')?.remove();
+
+            const rect = boardContainer.getBoundingClientRect();
+            const panX = currentBoard.panX || 0;
+            const panY = currentBoard.panY || 0;
+            const centerX = ((rect.width / 2) - panX) / appState.zoomLevel - 100;
+            const centerY = ((rect.height / 2) - panY) / appState.zoomLevel - 100;
+
+            const newNoteData = {
+                id: `note-${Date.now()}`,
+                tabs: Array(5).fill(null).map((_, index) => ({
+                    title: index === 0 ? 'Nueva Nota' : '', content: ''
+                })),
+                activeTab: 0,
+                width: 200,
+                height: 200,
+                color: chosenColor,
+                rotation: (Math.random() - 0.5) * 8,
+                locked: false,
+                zIndex: state.getNewZIndex(),
+                x: centerX,
+                y: centerY,
+            };
+            currentBoard.notes.push(newNoteData);
+            createStickyNoteElement(newNoteData, true);
+            saveState();
+            showToast('Nota creada con color personalizado.');
+        };
+
+        if (customColorBtn && customPopover && svArea && hueSlider) {
+            let hsv = { h: 32, s: 0.54, v: 1 };
+
+            const hsvToHex = (h, s, v) => {
+                const f = (n, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
+                const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+                return `#${toHex(f(5))}${toHex(f(3))}${toHex(f(1))}`.toUpperCase();
+            };
+
+            const syncColorUI = () => {
+                const hex = hsvToHex(hsv.h, hsv.s, hsv.v);
+                svArea.style.backgroundColor = `hsl(${hsv.h}, 100%, 50%)`;
+                svThumb.style.left = `${hsv.s * 100}%`;
+                svThumb.style.top = `${(1 - hsv.v) * 100}%`;
+                notePreview.style.backgroundColor = hex;
+                hexInput.value = hex;
+            };
+
+            const positionPopover = () => {
+                const btnRect = customColorBtn.getBoundingClientRect();
+                const popW = 224;
+                const popH = 310;
+                const pos = appState.palettePosition || 'left';
+                let left, top;
+                if (pos === 'top') {
+                    left = Math.max(12, Math.min(window.innerWidth - popW - 12, btnRect.right - popW));
+                    top = Math.min(window.innerHeight - popH - 12, btnRect.bottom + 14);
+                } else if (pos === 'bottom') {
+                    left = Math.max(12, Math.min(window.innerWidth - popW - 12, btnRect.right - popW));
+                    top = Math.max(12, btnRect.top - popH - 14);
+                } else if (pos === 'right') {
+                    left = Math.max(12, btnRect.left - popW - 14);
+                    top = Math.max(12, Math.min(window.innerHeight - popH - 12, btnRect.bottom - popH + 20));
+                } else {
+                    left = Math.min(window.innerWidth - popW - 12, btnRect.right + 14);
+                    top = Math.max(12, Math.min(window.innerHeight - popH - 12, btnRect.bottom - popH + 20));
+                }
+                customPopover.style.left = `${left}px`;
+                customPopover.style.top = `${top}px`;
+            };
+
+            const quickColors = ['#FF7979', '#FFBE76', '#F6E58D', '#BADC58', '#7ED6DF', '#BE2EDD'];
+            quickColors.forEach(c => {
+                const sw = document.createElement('button');
+                sw.type = 'button';
+                sw.className = 'cncp-swatch';
+                sw.style.backgroundColor = c;
+                sw.title = c;
+                sw.addEventListener('click', () => {
+                    createCenteredNoteWithColor(c);
+                    customPopover.classList.add('hidden');
+                });
+                quickSwatchesEl.appendChild(sw);
+            });
+
+            const updateSvFromEvent = (e) => {
+                const r = svArea.getBoundingClientRect();
+                hsv.s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+                hsv.v = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+                syncColorUI();
+            };
+
+            svArea.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                updateSvFromEvent(e);
+                const onMove = (ev) => updateSvFromEvent(ev);
+                const onUp = () => {
+                    document.removeEventListener('pointermove', onMove);
+                    document.removeEventListener('pointerup', onUp);
+                };
+                document.addEventListener('pointermove', onMove);
+                document.addEventListener('pointerup', onUp);
+            });
+
+            hueSlider.addEventListener('input', () => {
+                hsv.h = Number(hueSlider.value);
+                syncColorUI();
+            });
+
+            hexInput.addEventListener('input', () => {
+                const val = hexInput.value.trim();
+                if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    notePreview.style.backgroundColor = val;
+                }
+            });
+
+            customColorBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = customPopover.classList.contains('hidden');
+                if (isHidden) {
+                    syncColorUI();
+                    positionPopover();
+                    customPopover.classList.remove('hidden');
+                } else {
+                    customPopover.classList.add('hidden');
+                }
+            });
+
+            closeCustomBtn?.addEventListener('click', () => customPopover.classList.add('hidden'));
+            createCustomBtn?.addEventListener('click', () => {
+                const finalColor = /^#[0-9A-Fa-f]{6}$/.test(hexInput.value.trim()) ? hexInput.value.trim() : hsvToHex(hsv.h, hsv.s, hsv.v);
+                createCenteredNoteWithColor(finalColor);
+                customPopover.classList.add('hidden');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!customPopover.classList.contains('hidden') && !e.target.closest('#custom-note-color-popover, #palette-custom-color-btn')) {
+                    customPopover.classList.add('hidden');
+                }
+            });
+            document.addEventListener('hotkey:escape', () => customPopover.classList.add('hidden'));
+        }
 
         pinPaletteBtn.addEventListener('click', togglePalettePin);
         searchInput.addEventListener('input', handleSearch);
         document.addEventListener('contextmenu', handleContextMenu);
+        boardContainer.addEventListener('mousedown', (e) => {
+            const clickedNote = e.target.closest('.stickynote');
+            document.querySelectorAll('.stickynote.selected').forEach(n => {
+                if (n !== clickedNote) n.classList.remove('selected');
+            });
+            if (clickedNote) {
+                clickedNote.classList.add('selected');
+            }
+        });
         document.addEventListener('click', (e) => {
             if (!e.target.closest('#context-menu, #tab-context-menu, #color-picker-popover')) {
                 hideContextMenu(); hideTabContextMenu(); hideColorPopover();
@@ -1742,23 +2151,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         zoomInBtn.addEventListener('click', () => updateZoom(appState.zoomLevel + 0.1));
         zoomOutBtn.addEventListener('click', () => updateZoom(appState.zoomLevel - 0.1));
         zoomResetBtn.addEventListener('click', () => updateZoom(1.0));
-        
+
         // Evitamos que los botones roben el foco del texto para que el activeElement siga siendo el editor
         globalUndoBtn.addEventListener('mousedown', (e) => e.preventDefault());
         globalRedoBtn.addEventListener('mousedown', (e) => e.preventDefault());
-        
+
         globalUndoBtn.addEventListener('click', () => { ejecutarDeshacer(); });
         globalRedoBtn.addEventListener('click', () => { ejecutarRehacer(); });
         // Ya no se necesita el listener de scroll en boardContainer
 
         // --- BOTONES DE POSICIÓN DE PALETA ---
-        const palettePosLeftBtn   = document.getElementById('palette-pos-left');
-        const palettePosRightBtn  = document.getElementById('palette-pos-right');
-        const palettePosTopBtn    = document.getElementById('palette-pos-top');
+        const palettePosLeftBtn = document.getElementById('palette-pos-left');
+        const palettePosRightBtn = document.getElementById('palette-pos-right');
+        const palettePosTopBtn = document.getElementById('palette-pos-top');
         const palettePosBottomBtn = document.getElementById('palette-pos-bottom');
-        if (palettePosLeftBtn)   palettePosLeftBtn.addEventListener('click',   () => setPalettePosition('left'));
-        if (palettePosRightBtn)  palettePosRightBtn.addEventListener('click',  () => setPalettePosition('right'));
-        if (palettePosTopBtn)    palettePosTopBtn.addEventListener('click',    () => setPalettePosition('top'));
+        if (palettePosLeftBtn) palettePosLeftBtn.addEventListener('click', () => setPalettePosition('left'));
+        if (palettePosRightBtn) palettePosRightBtn.addEventListener('click', () => setPalettePosition('right'));
+        if (palettePosTopBtn) palettePosTopBtn.addEventListener('click', () => setPalettePosition('top'));
         if (palettePosBottomBtn) palettePosBottomBtn.addEventListener('click', () => setPalettePosition('bottom'));
 
         // Scroll horizontal con rueda del ratón cuando la paleta está arriba/abajo

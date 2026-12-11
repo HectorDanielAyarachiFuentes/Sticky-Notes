@@ -48,24 +48,26 @@
 }
 
 #sidebar-expander {
-    position: absolute;
-    left: 0;
-    top: 50%;
+    position: fixed;
+    left: 14px;
+    top: 22px;
     /* Oculto por defecto fuera de la pantalla */
-    transform: translateY(-50%) translateX(-100%);
-    width: 25px;
-    height: 60px;
-    /* Ajustado para el nuevo tamaño del icono */
-    background: var(--bg-dark);
-    /* Usamos el gradiente */
+    transform: translateX(-80px);
+    width: 34px;
+    height: 34px;
+    background: rgba(16, 20, 36, 0.84);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
     color: var(--text-light);
-    border-radius: 0 8px 8px 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 2px 0px 8px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.2s ease;
     z-index: 199;
+    padding: 0;
 }
 
 #sidebar-expander:hover {
@@ -74,17 +76,16 @@
 
 /* Estilos para el SVG dentro del expansor */
 #sidebar-expander img {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
     filter: invert(1);
-    /* Para que el SVG negro se vea blanco */
-    opacity: 0.8;
+    opacity: 0.85;
     transition: transform 0.2s ease;
 }
 
-/* Cuando el panel está colapsado, la manija de expansión se muestra */
+/* Cuando el panel está colapsado, el botón circular aparece */
 #board-manager.collapsed~#sidebar-expander {
-    transform: translateY(-50%) translateX(0);
+    transform: translateX(0);
 }
 
 /* El expander de la paleta NO se muestra en desktop, solo en móvil mediante media query */

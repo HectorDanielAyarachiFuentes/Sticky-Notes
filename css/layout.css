@@ -798,84 +798,82 @@ body.sidebar-resizing * {
     transform: scale(1.1);
 }
 
-/* --- PALETA DE NOTAS --- */
+/* --- PALETA DE NOTAS (Floating Glassmorphism Pill Dock) --- */
 #note-palette {
-    width: 90px;
-    /* Un poco mÃ¡s estrecho para un look mÃ¡s compacto */
+    width: 72px;
     flex-shrink: 0;
-    padding-top: 20px;
-    /* Solo padding superior */
-    background: var(--surface-light);
-    /* Usamos el gradiente */
-    box-shadow: var(--shadow-sm);
+    height: calc(100vh - 32px);
+    margin: 16px -88px 16px 16px;
+    padding: 12px 0 12px;
+    background: rgba(18, 22, 38, 0.62);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 36px;
     z-index: 100;
     display: flex;
-    /* Cambiado para el nuevo layout */
     flex-direction: column;
     align-items: center;
-    /* Centramos los elementos */
-    gap: 20px;
-    /* Aumentamos el espacio */
-    border-right: 1px solid rgba(60, 60, 67, 0.2);
-    /* Fallback para border-color */
-    transition: margin-left 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    gap: 6px;
+    transition: margin-left 0.4s cubic-bezier(0.25, 1, 0.5, 1), margin-right 0.4s cubic-bezier(0.25, 1, 0.5, 1);
     overflow: hidden;
-    /* Evita que las notas se salgan al animarse */
     position: relative;
-    /* Â¡CLAVE! Para que el indicador de scroll se posicione dentro de la paleta */
+    box-sizing: border-box;
 }
 
 
-/* Cuando el panel estÃ¡ colapsado Y la paleta estÃ¡ fijada, se oculta */
+/* Cuando el panel está colapsado Y la paleta está fijada, se oculta */
 #board-manager.collapsed~#note-palette {
     margin-left: -120px;
-    /* Ancho de la paleta (100px) + padding (2*10px) */
+    margin-right: 0;
 }
 
-/* Si la paleta NO estÃ¡ fijada, se ignora la regla anterior */
+/* Si la paleta NO está fijada, flota separada del botón circular #sidebar-expander */
 body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
-    margin-left: 0;
+    margin-left: 58px;
+    margin-right: -124px;
 }
 
 .palette-header {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    padding: 0 15px;
-    /* AÃ±adimos padding aquÃ­ */
+    gap: 6px;
+    padding: 0 10px;
     width: 100%;
-    /* Ocupa todo el ancho del contenedor */
     box-sizing: border-box;
 }
 
 .palette-title-container {
-    flex-grow: 1;
     display: flex;
     justify-content: center;
 }
 
 .palette-create-icon {
-    width: 30px;
-    height: 30px;
-    opacity: 0.7;
-    transition: opacity 0.2s ease;
+    width: 24px;
+    height: 24px;
+    color: rgba(255, 255, 255, 0.85);
+    opacity: 0.85;
+    transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .palette-header span {
     margin: 0;
-    color: var(--text-secondary);
+    color: rgba(255, 255, 255, 0.75);
     font-weight: 700;
     font-size: 0.9em;
     text-align: center;
 }
 
 #pin-palette-btn {
-    background: none;
-    border: none;
-    border-radius: 6px;
-    opacity: 0.5;
-    transition: all 0.3s ease;
-    padding: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    opacity: 0.7;
+    transition: all 0.25s ease;
+    padding: 4px 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -883,23 +881,26 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
 
 .palette-title-container:hover .palette-create-icon {
     opacity: 1;
+    transform: scale(1.06);
 }
 
 #pin-palette-btn:hover {
     opacity: 1;
-    background-color: var(--bg-light);
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 #pin-palette-btn.active {
     opacity: 1;
     color: var(--color-primary);
-    background-color: var(--bg-light);
+    background-color: rgba(0, 122, 255, 0.28);
+    border-color: rgba(0, 122, 255, 0.55);
     transform: rotate(45deg);
 }
 
 .pin-icon {
-    width: 20px;
-    height: 20px;
+    width: 14px;
+    height: 14px;
+    filter: brightness(0) invert(1);
 }
 
 /* --- NUEVO: Contenedor con scroll para las notas de la paleta --- */
@@ -928,18 +929,17 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
     scrollbar-width: none;
 }
 
-/* --- NUEVO: Indicador de scroll --- */
+/* --- Indicadores de scroll minimalistas --- */
 .scroll-indicator {
     position: absolute;
-    bottom: 10px;
+    bottom: 62px;
     left: 50%;
     transform: translateX(-50%);
     opacity: 0;
     transition: opacity 0.3s ease;
     pointer-events: none;
-    /* No interfiere con el drag & drop */
     z-index: 5;
-    /* Asegura que estÃ© sobre las notas de la paleta */
+    color: rgba(255, 255, 255, 0.7);
 }
 
 /* --- FLECHAS DE SCROLL: ANIMACIONES DIRECCIONALES CINEMATICAS --- */
@@ -1076,28 +1076,73 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
     }
 }
 
-.scroll-indicator img {
-    width: 36px;
-    height: 36px;
-    filter: drop-shadow(0 2px 6px rgba(0, 180, 255, 0.4));
+.scroll-indicator svg,
+.scroll-indicator-up svg {
+    display: block;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.5));
 }
 
 /* --- NUEVO: Indicador de scroll hacia arriba (posicion base) --- */
 .scroll-indicator-up {
     position: absolute;
-    top: 55px;
+    top: 68px;
     left: 50%;
     transform: translateX(-50%);
     opacity: 0;
     transition: opacity 0.3s ease;
     pointer-events: none;
     z-index: 5;
+    color: rgba(255, 255, 255, 0.7);
 }
 
-.scroll-indicator-up img {
+/* --- Sección inferior de color personalizado (+) --- */
+.palette-custom-color-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0 12px 2px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.palette-divider {
     width: 36px;
-    height: 36px;
-    filter: drop-shadow(0 -2px 6px rgba(255, 220, 0, 0.4));
+    height: 1px;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+#palette-custom-color-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: conic-gradient(#ff7979, #ffbe76, #f6e58d, #badc58, #7ed6df, #54a0ff, #be2edd, #ff7979);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.2s ease;
+    padding: 2px;
+}
+
+#palette-custom-color-btn:hover {
+    transform: scale(1.12);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.custom-color-plus {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(16, 20, 34, 0.92);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 28px;
+    text-align: center;
 }
 
 /* Anillo decorativo pseudo-elemento */
@@ -1781,10 +1826,8 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
     /* ======= MODO DERECHA ======= */
     body.palette-right #note-palette {
         order: 10;
-        border-right: none;
-        border-left: 1px solid rgba(60, 60, 67, 0.2);
         transition: margin-right 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-        margin-left: 0;
+        margin: 16px 16px 16px -92px;
     }
 
     body.palette-right #palette-expander {
@@ -1829,59 +1872,59 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
         left: 50% !important;
         transform: translateX(-50%) !important;
         right: auto !important;
-        width: max-content !important;
-        max-width: 95vw !important;
-        height: 62px !important;
-        min-height: 62px !important;
-        max-height: 62px !important;
-        margin: 0 !important;       /* Anula inline margin del collapse JS */
+        width: min(680px, 88vw) !important;
+        max-width: 88vw !important;
+        height: 72px !important;
+        min-height: 72px !important;
+        max-height: 72px !important;
+        margin: 0 !important;
         top: auto !important;
         bottom: auto !important;
         flex-direction: row !important;
-        align-items: stretch !important;
-        padding: 0 10px !important;
-        gap: 0 !important;
+        align-items: center !important;
+        padding: 0 14px !important;
+        gap: 10px !important;
         overflow: hidden !important;
-        border-radius: 40px !important;
-        /* Cristal Aero Premium */
-        background: linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.08) 0%,
-            rgba(255, 255, 255, 0.03) 50%,
-            rgba(255, 255, 255, 0.01) 100%
-        ) !important;
-        /* -webkit-backdrop-filter: blur(18px) saturate(1.8) brightness(1.1) !important; */
-        /* backdrop-filter: blur(18px) saturate(1.8) brightness(1.1) !important; */
-        border: 1px solid rgba(255, 255, 255, 0.2) !important;
-        /* Fade-in: espera 0.15s para que el JS cargue las notas antes de mostrar la barra */
+        border-radius: 36px !important;
+        background: rgba(18, 22, 38, 0.62) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(1.8) !important;
+        backdrop-filter: blur(24px) saturate(1.8) !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
         animation: aero-palette-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.15s both !important;
         z-index: 149;
     }
 
     body.palette-top #note-palette {
-        top: 15px !important;
-        box-shadow:
-            0 10px 30px rgba(0,0,0,0.3),
-            inset 0 1px 1px rgba(255,255,255,0.25);
+        top: 16px !important;
     }
 
     body.palette-bottom #note-palette {
-        bottom: 15px !important;
-        box-shadow:
-            0 -10px 30px rgba(0,0,0,0.3),
-            inset 0 1px 1px rgba(255,255,255,0.25);
+        bottom: 16px !important;
     }
 
-    /* Ocultar header y controles de scroll vertical */
+    /* Mostrar el botón + en modo horizontal al final de la cápsula */
     body.palette-top .palette-header,
     body.palette-bottom .palette-header,
-    body.palette-top .scroll-indicator,
-    body.palette-top .scroll-indicator-up,
-    body.palette-bottom .scroll-indicator,
-    body.palette-bottom .scroll-indicator-up,
     body.palette-top #palette-expander,
     body.palette-bottom #palette-expander {
         display: none !important;
+    }
+
+    body.palette-top .palette-custom-color-section,
+    body.palette-bottom .palette-custom-color-section {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 10px !important;
+        width: auto !important;
+        padding: 0 !important;
+    }
+
+    body.palette-top .palette-divider,
+    body.palette-bottom .palette-divider {
+        width: 1px !important;
+        height: 36px !important;
     }
 
     /* Scroll container: horizontal y centrado */
@@ -1897,7 +1940,7 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
         padding: 0 16px !important;
         gap: 0 !important;            /* Sin gap: el overlap lo manejan los margins */
         align-items: center !important;
-        justify-content: center !important;  /* Centra notas en la barra */
+        justify-content: flex-start !important;
         -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%) !important;
         mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%) !important;
         scroll-behavior: auto !important;
@@ -1908,20 +1951,21 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
         display: none;
     }
 
-    /* Notas: superpuestas como en modo vertical, efecto mazo de cartas */
+    /* Notas: cuadradas 44x44 idénticas al modo vertical con acordeón 3D */
     body.palette-top .palette-note,
     body.palette-bottom .palette-note {
         position: relative !important;
         top: auto !important;
         left: auto !important;
-        margin-left: -9px !important;  /* Overlap: cada nota tapa parcialmente la anterior */
-        width: 26px !important;
-        height: 42px !important;
+        margin-left: -22px !important;
+        width: 44px !important;
+        height: 44px !important;
         flex-shrink: 0 !important;
-        border-radius: 6px !important;
-        transform: none !important;
-        transform-origin: center bottom !important;
-        transition: transform 0.15s ease, box-shadow 0.15s ease, z-index 0s !important;
+        border-radius: 8px !important;
+        transform-origin: center center !important;
+        transform: perspective(560px) rotateY(var(--dock-ry, 0deg)) translateX(var(--dock-tx, 0px)) translateZ(var(--dock-tz, 0px)) !important;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
+        will-change: transform;
     }
 
     /* La primera nota no tiene margen negativo */
@@ -1930,12 +1974,16 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
         margin-left: 0 !important;
     }
 
-    body.palette-top .palette-note:hover,
-    body.palette-bottom .palette-note:hover {
-        transform: translateY(-6px) scale(1.18) !important;
+    body.palette-top .palette-note:hover {
+        transform: perspective(560px) rotateY(0deg) translateX(var(--dock-tx, 0px)) translateY(4px) translateZ(26px) !important;
         z-index: 999 !important;
-        margin-left: 0 !important;        /* Al hacer hover, deja un pequeÃ±o espacio */
-        box-shadow: 0 8px 18px rgba(0,0,0,0.5) !important;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.28) !important;
+    }
+
+    body.palette-bottom .palette-note:hover {
+        transform: perspective(560px) rotateY(0deg) translateX(var(--dock-tx, 0px)) translateY(-4px) translateZ(26px) !important;
+        z-index: 999 !important;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.28) !important;
     }
 
     /* Zoom controls en modo abajo: subirlos por encima de la paleta */
@@ -2010,4 +2058,216 @@ body.no-palette-transition #board-container {
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+/* --- Edición inline del nombre de tablero --- */
+.board-rename-input {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-light, #f2f2f7);
+    border: 1px solid var(--color-primary, #007aff);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: inherit;
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+}
+
+/* --- Selector de Color Personalizado Glassmorphism --- */
+#custom-note-color-popover {
+    position: fixed;
+    z-index: 1200;
+    width: 224px;
+    padding: 14px;
+    border-radius: 18px;
+    background: rgba(16, 20, 36, 0.88);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    color: #f2f2f7;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    animation: cncpFadeIn 0.16s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+#custom-note-color-popover.hidden {
+    display: none !important;
+}
+
+@keyframes cncpFadeIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cncp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+#cncp-close-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: rgba(255, 255, 255, 0.75);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 15px;
+    line-height: 22px;
+    text-align: center;
+    padding: 0;
+    cursor: pointer;
+}
+
+#cncp-close-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+}
+
+.cncp-sv-area {
+    position: relative;
+    width: 100%;
+    height: 112px;
+    border-radius: 10px;
+    background-color: hsl(32, 100%, 50%);
+    overflow: hidden;
+    cursor: crosshair;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.cncp-sv-white {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, #fff, transparent);
+}
+
+.cncp-sv-black {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #000, transparent);
+}
+
+.cncp-sv-thumb {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.cncp-hue-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+    outline: none;
+    cursor: pointer;
+}
+
+.cncp-hue-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid rgba(16, 20, 36, 0.8);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+
+.cncp-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cncp-note-preview {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    position: relative;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.cncp-note-preview::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    background: linear-gradient(225deg, transparent 50%, rgba(0, 0, 0, 0.14) 50%, rgba(255, 255, 255, 0.22) 100%);
+    border-bottom-left-radius: 3px;
+}
+
+#cncp-hex-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    color: #fff;
+    font-family: monospace;
+    font-size: 13px;
+    padding: 5px 8px;
+    outline: none;
+    text-transform: uppercase;
+}
+
+#cncp-hex-input:focus {
+    border-color: var(--color-primary, #007aff);
+}
+
+.cncp-quick-swatches {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.cncp-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+    padding: 0;
+}
+
+.cncp-swatch:hover {
+    transform: scale(1.16);
+}
+
+.cncp-create-btn {
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 10px;
+    background: var(--gradient-primary, linear-gradient(60deg, #007aff, #5856d6));
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 122, 255, 0.35);
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.cncp-create-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
 }

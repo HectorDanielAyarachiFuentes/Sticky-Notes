@@ -1,4 +1,5 @@
 import { state } from './estadoApp.js';
+import { sanitizeHTML } from '../utilidades/sanitizar.js';
 
 let dom = {};
 let debounceTimers = {};
@@ -134,10 +135,10 @@ function handleNoteClick(e) {
         const title = sticky.querySelector('.stickynote-title');
         if (content) {
             content.dataset.tabIndex = i;
-            content.innerHTML = noteData.tabs[i].content || '';
+            content.innerHTML = sanitizeHTML(noteData.tabs[i].content || '');
         }
         if (title) {
-            title.innerHTML = noteData.tabs[i].title || '';
+            title.innerHTML = sanitizeHTML(noteData.tabs[i].title || '');
         }
         return;
     }
@@ -246,7 +247,7 @@ export function createStickyNoteElement(noteData, isNew = false, container = nul
     title.contentEditable = !noteData.locked;
     title.className = "stickynote-title";
     title.setAttribute("placeholder", "Título...");
-    title.innerHTML = noteData.tabs[noteData.activeTab].title || '';
+    title.innerHTML = sanitizeHTML(noteData.tabs[noteData.activeTab].title || '');
     
     const contentWrapper = document.createElement('div');
     contentWrapper.className = 'stickynote-content-wrapper';
@@ -263,7 +264,7 @@ export function createStickyNoteElement(noteData, isNew = false, container = nul
     content.className = `stickynote-text active`;
     content.dataset.tabIndex = noteData.activeTab;
     content.setAttribute("placeholder", "Escribe algo...");
-    content.innerHTML = noteData.tabs[noteData.activeTab].content || '';
+    content.innerHTML = sanitizeHTML(noteData.tabs[noteData.activeTab].content || '');
     contentContainer.appendChild(content);
 
     // Pestañas (ahora sin Event Listeners directos)

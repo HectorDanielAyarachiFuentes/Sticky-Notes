@@ -474,27 +474,44 @@
 
     <aside id="note-palette" role="complementary" aria-label="Paleta de plantillas de notas">
         <div class="palette-header">
-            <div class="palette-title-container">
-                <img src="assets/img/svg/crear-nota.svg" alt="Crear Nota" class="palette-create-icon">
-            </div>
-            <button id="pin-palette-btn" aria-label="Fijar o desfijar paleta" aria-pressed="false">
+            <button id="pin-palette-btn" aria-label="Fijar o desfijar paleta" aria-pressed="false" title="Fijar o desfijar paleta">
                 <img src="assets/img/svg/pin.svg" alt="" class="pin-icon">
             </button>
-        </div>
-        <div class="scroll-indicator-up" aria-hidden="true">
-            <img src="assets/img/svg/arriba.svg" alt="">
         </div>
         <div id="palette-scroll-container" role="list" aria-label="Plantillas de notas disponibles">
             <!-- Las notas de plantilla se generarán aquí con JS -->
         </div>
-        <div class="scroll-indicator" aria-hidden="true">
-            <img src="assets/img/svg/abajo.svg" alt="">
+        <div class="palette-custom-color-section">
+            <div class="palette-divider"></div>
+            <button id="palette-custom-color-btn" type="button" title="Crear nota con color personalizado" aria-label="Crear nota con color personalizado">
+                <span class="custom-color-plus">+</span>
+            </button>
         </div>
     </aside>
+
+    <!-- Selector de color personalizado Glassmorphism -->
+    <div id="custom-note-color-popover" class="hidden" role="dialog" aria-label="Selector de color personalizado">
+        <div class="cncp-header">
+            <span>Color de Nota</span>
+            <button type="button" id="cncp-close-btn" aria-label="Cerrar selector">&times;</button>
+        </div>
+        <div class="cncp-sv-area" id="cncp-sv-area">
+            <div class="cncp-sv-white"></div>
+            <div class="cncp-sv-black"></div>
+            <div class="cncp-sv-thumb" id="cncp-sv-thumb"></div>
+        </div>
+        <input type="range" id="cncp-hue-slider" class="cncp-hue-slider" min="0" max="360" value="32" aria-label="Matiz">
+        <div class="cncp-preview-row">
+            <div class="cncp-note-preview" id="cncp-note-preview"></div>
+            <input type="text" id="cncp-hex-input" value="#FFBE76" maxlength="7" aria-label="Código hexadecimal">
+        </div>
+        <div class="cncp-quick-swatches" id="cncp-quick-swatches"></div>
+        <button type="button" id="cncp-create-btn" class="cncp-create-btn">Crear Nota</button>
+    </div>
     <script>
         // Carga instantánea desde caché para evitar retraso visual (espacio en blanco)
         try {
-            var cachedPalette = localStorage.getItem('stickyNotesPaletteCache');
+            var cachedPalette = localStorage.getItem('stickyNotesPaletteCache_v6');
             if (cachedPalette) {
                 document.getElementById('palette-scroll-container').innerHTML = cachedPalette;
             }
@@ -565,7 +582,7 @@
                             preserveAspectRatio="none">
                             <path d="M5 20 C 25 5, 75 35, 95 20" stroke="currentColor" fill="none" />
                         </svg></button>
-                    <button class="visual-select-btn" data-value="Grid" aria-label="Grid"><svg viewBox="0 0 100 40"
+                    <button class="visual-select-btn" data-value="grid" aria-label="Grid"><svg viewBox="0 0 100 40"
                             preserveAspectRatio="none">
                             <path d="M5 20 H 50 V 20 L 95 20" stroke="currentColor" fill="none" />
                         </svg></button>
@@ -615,13 +632,13 @@
     <!-- Modal "Sobre Mí" -->
     <div id="about-modal" class="modal-overlay hidden" role="dialog" aria-labelledby="modal-title" aria-modal="true">
         <div class="modal-content">
-            <audio id="about-modal-audio" src="assets/audio/dulcehermosa.mp3" loop
+            <audio id="about-modal-audio" src="assets/audio/dulcehermosa.mp3" loop preload="none"
                 aria-label="Música de fondo del modal"></audio>
             <button class="modal-close-btn" aria-label="Cerrar ventana modal">&times;</button>
             <div class="modal-header">
                 <div class="about-image-container">
                     <canvas id="audio-visualizer" aria-hidden="true"></canvas>
-                    <img src="assets/img/about\Dulce.gif" alt="Mascota de la aplicación" class="about-modal-img">
+                    <img src="assets/img/about/Dulce.gif" alt="Mascota de la aplicación" class="about-modal-img">
                 </div>
                 <h2 class="modal-title" id="modal-title">Héctor Daniel Ayarachi Fuentes</h2>
                 <p class="modal-subtitle">Desarrollador Front-End</p>
@@ -667,9 +684,9 @@
 
     <!-- 1. Cargar librerías locales como scripts globales -->
     <script src="js/librerias/lz-string.min.js"></script>
-    <script src="js/librerias/leader-line.min.js" async></script>
+    <script src="js/librerias/leader-line.min.js"></script>
     <!-- 2. Cargar TU código a través del punto de entrada principal como un módulo -->
-    <script type="module" src="js/modulos/script.js" defer></script>
+    <script type="module" src="js/principal.js"></script>
 
 </body>
 

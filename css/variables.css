@@ -41,12 +41,11 @@
 
 body {
     font-family: 'Roboto Slab', serif;
-    /* El fondo del body ahora usa directamente la variable --bg-light, que ya es un gradiente */
-    background: var(--bg-light);
+    background: hsl(226, 47%, 26%);
     margin: 0;
     display: flex;
     height: 100vh;
-    /* Ocupa toda la altura de la ventana */
+    overflow: hidden;
     color: var(--text-primary);
 }
 

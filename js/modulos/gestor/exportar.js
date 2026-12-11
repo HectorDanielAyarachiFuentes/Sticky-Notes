@@ -1,4 +1,5 @@
 import { nativeCompressToURL, nativeDecompressFromURL, isNativeCompressionSupported } from './native-compressor.js';
+import { sanitizeBoardData } from '../utilidades/sanitizar.js';
 
 /**
  * Inicializa toda la funcionalidad de compartir e importar tableros.
@@ -75,12 +76,15 @@ export function initializeShareAndImport(appState, callbacks) {
      */
     function createBoardFromData(importedData, boardName) {
         const newBoardId = `board-${Date.now()}`;
-        
+        const sanitized = sanitizeBoardData({
+            ...importedData,
+            name: boardName,
+            connections: importedData.connections || importedData.lines || [], // Compatibilidad
+        });
+
         appState.boards[newBoardId] = {
             id: newBoardId,
-            name: boardName,
-            ...importedData,
-            connections: importedData.connections || importedData.lines || [], // Compatibilidad
+            ...sanitized,
         };
         
         saveState();

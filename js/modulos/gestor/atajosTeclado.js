@@ -38,6 +38,14 @@ export function initializeHotkeys() {
                 e.preventDefault(); 
                 document.dispatchEvent(new CustomEvent('hotkey:duplicate'));
             }
+            if (e.key === '0') {
+                e.preventDefault();
+                document.dispatchEvent(new CustomEvent('hotkey:zoomReset'));
+            }
+        }
+
+        if (e.key === 'Escape') {
+            document.dispatchEvent(new CustomEvent('hotkey:escape'));
         }
     });
 }
