@@ -56,12 +56,12 @@ body {
 /* La URL del cursor se define con una variable CSS (--cursor-default) que se puede cambiar con JS */
 body,
 #board-container {
-    cursor: var(--cursor-default, url('../assets/cursors/cursor.svg') 10 2, auto) !important;
+    cursor: var(--cursor-default, url('../assets/cursors/cursor.svg') 6 3, auto) !important;
 }
 
 /* Cursor por defecto para las notas, para que no herede el de agarre al mover */
 .stickynote {
-    cursor: var(--cursor-default, url('../assets/cursors/cursor.svg') 10 2, auto);
+    cursor: var(--cursor-default, url('../assets/cursors/cursor.svg') 6 3, auto);
 }
 
 /* Cursor de mano para elementos clickeables */
@@ -81,7 +81,7 @@ a,
 .stickynote-tab,
 .background-preview,
 #board-manager li {
-    cursor: var(--cursor-pointer, url('../assets/cursors/hand.svg') 8 2, pointer) !important;
+    cursor: var(--cursor-pointer, url('../assets/cursors/hand.svg') 11 3, pointer) !important;
 }
 
 /* Cursor de agarre para elementos que se estÃ¡n arrastrando o agarrando */
@@ -97,7 +97,7 @@ body.panning * {
 .pannable {
     /* Usamos el cursor de mano, pero con el valor 'grab' para indicar que se puede agarrar */
     /* No usamos !important para que la clase .panning pueda sobreescribirlo */
-    cursor: var(--cursor-pointer, url('../assets/cursors/hand.svg') 8 2, grab);
+    cursor: var(--cursor-pointer, url('../assets/cursors/hand.svg') 11 3, grab);
 }
 
 /* Cursor de texto para Ã¡reas de escritura */
@@ -105,6 +105,6 @@ body.panning * {
 .stickynote-text,
 #board-manager #search-input,
 #share-link-output {
-    cursor: var(--cursor-text, url('../assets/cursors/cursor-text.svg') 8 8, text) !important;
+    cursor: var(--cursor-text, url('../assets/cursors/cursor-text.svg') 16 16, text) !important;
 }
 

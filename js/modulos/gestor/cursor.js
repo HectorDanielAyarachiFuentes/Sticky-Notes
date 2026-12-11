@@ -28,86 +28,81 @@ let _rainbowFrameIndex = 0;
 const CURSOR_TEMPLATES = {
     default: {
         template: `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <defs>
-    <linearGradient id="grad-default"><stop offset="0%" stop-color="{c1}"/><stop offset="30%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <linearGradient id="edge-default"><stop offset="0%" stop-color="{c4}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <filter id="sdw-default" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/><feOffset in="blur" dx="3" dy="3" result="offsetBlur"/><feFlood flood-color="#000" flood-opacity="0.4" result="offsetColor"/><feComposite in="offsetColor" in2="offsetBlur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="grad-default" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{c1}"/><stop offset="45%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
+    <filter id="sdw-default" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#050814" flood-opacity="0.45"/></filter>
   </defs>
   <g filter="url(#sdw-default)">
-    <path d="M98.8 390.3c8.9 5.3 19.9 5.5 28.9.6l62.1-33.7 75.7 139.5c5.3 9.8 15.4 15.7 25.8 15.7 4.7 0 9.5-1.1 13.9-3.5l107-58.1c14.2-7.7 19.5-25.5 11.7-39.7l-75.7-139.5 62.1-33.7c9-4.9 14.9-14.3 15.3-24.6.4-10.3-4.7-20.1-13.3-25.7L130.2 4.7c-9-5.8-20.4-6.3-29.8-1.2-9.4 5.1-15.3 15-15.3 25.7l-.5 335.9c0 10.4 5.4 20 14.2 25.2z" fill="url(#grad-default)"/>
-    <path d="M98.8 390.3c8.9 5.3 19.9 5.5 28.9.6l62.1-33.7 75.7 139.5c5.3 9.8 15.4 15.7 25.8 15.7 4.7 0 9.5-1.1 13.9-3.5l107-58.1c14.2-7.7 19.5-25.5 11.7-39.7l-75.7-139.5 62.1-33.7c9-4.9 14.9-14.3 15.3-24.6.4-10.3-4.7-20.1-13.3-25.7L130.2 4.7c-9-5.8-20.4-6.3-29.8-1.2-9.4 5.1-15.3 15-15.3 25.7l-.5 335.9c0 10.4 5.4 20 14.2 25.2z" fill="none" stroke="url(#edge-default)" stroke-width="2"/>
+    <path d="M6.5 3.2 L23.5 17.8 C24.6 18.7 24.0 20.5 22.5 20.6 L15.6 21.1 L19.2 28.4 C19.6 29.2 19.2 30.2 18.4 30.5 L16.2 31.3 C15.4 31.6 14.5 31.2 14.1 30.4 L10.7 23.1 L6.5 27.6 C5.5 28.6 3.8 27.9 3.8 26.5 L3.8 4.4 C3.8 2.9 5.5 2.2 6.5 3.2 Z" fill="url(#grad-default)" stroke="{c4}" stroke-width="1.6" stroke-linejoin="round"/>
   </g>
 </svg>`,
-        hotspot: '10 2'
+        hotspot: '6 3'
     },
     pointer: {
         template: `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -150 1222 1222">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <defs>
-    <radialGradient id="grad-pointer"><stop offset="0%" stop-color="{c1}"/><stop offset="70%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></radialGradient>
-    <linearGradient id="edge-pointer"><stop offset="0%" stop-color="{c4}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <filter id="sdw-pointer" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="2" result="blur"/><feOffset in="blur" dx="3" dy="3" result="offsetBlur"/><feFlood flood-color="#000" flood-opacity="0.4" result="offsetColor"/><feComposite in="offsetColor" in2="offsetBlur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="grad-pointer" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{c1}"/><stop offset="50%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
+    <filter id="sdw-pointer" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#050814" flood-opacity="0.45"/></filter>
   </defs>
   <g filter="url(#sdw-pointer)">
-    <path d="M811.8 189.5c1.6-11.2 4-27.5-2.9-38.1-17.8-27.5-67.1-16.7-70.2 16.5l-60.3 244.5c-.6 2.3-4 1.9-3.9-.5 1.8-73.8 8.1-339.8 8.1-340-1.2-24.4-21.1-37.1-41.3-37.6-22.5-.6-43.1 14.8-44.6 38.5l-33.5 332.1c-.3 2.4-3.8 2.4-4 0-6.9-83.5-32.8-365.4-33-367.3-1.2-24.4-21.1-37.1-41.3-37.6-21.7-.6-43.2 16-44.6 38.5l-4.1 366.5c0 2.3-3.4 2.7-3.9.5-14.9-60.3-68.4-330.2-68.5-330.4-6.4-28.4-23.9-36.7-44.7-35.9-23.1.8-43.3 17.9-43.2 42.2l53.6 468.8c0 4.9-3.6 9-8.5 9.7h-.1c-15.7-.5-71.4-21.5-107.9-74.2-4.7-6.8-9-13-13-18.7-34.1-48.9-100.2-21.9-90.9 33.7 8.5 51 193.3 306.6 193.3 306.6v.3h406.1l39.7-66.7c14.1-23.8 21.6-50.9 21.6-78.6 0 0 0-147.3-.1-162.9 0-.9.1-1.8.2-2.7C772.6 476.7 804.5 240.4 811.8 189.5z" fill="url(#grad-pointer)"/>
-    <path d="M811.8 189.5c1.6-11.2 4-27.5-2.9-38.1-17.8-27.5-67.1-16.7-70.2 16.5l-60.3 244.5c-.6 2.3-4 1.9-3.9-.5 1.8-73.8 8.1-339.8 8.1-340-1.2-24.4-21.1-37.1-41.3-37.6-22.5-.6-43.1 14.8-44.6 38.5l-33.5 332.1c-.3 2.4-3.8 2.4-4 0-6.9-83.5-32.8-365.4-33-367.3-1.2-24.4-21.1-37.1-41.3-37.6-21.7-.6-43.2 16-44.6 38.5l-4.1 366.5c0 2.3-3.4 2.7-3.9.5-14.9-60.3-68.4-330.2-68.5-330.4-6.4-28.4-23.9-36.7-44.7-35.9-23.1.8-43.3 17.9-43.2 42.2l53.6 468.8c0 4.9-3.6 9-8.5 9.7h-.1c-15.7-.5-71.4-21.5-107.9-74.2-4.7-6.8-9-13-13-18.7-34.1-48.9-100.2-21.9-90.9 33.7 8.5 51 193.3 306.6 193.3 306.6v.3h406.1l39.7-66.7c14.1-23.8 21.6-50.9 21.6-78.6 0 0 0-147.3-.1-162.9 0-.9.1-1.8.2-2.7C772.6 476.7 804.5 240.4 811.8 189.5z" fill="none" stroke="url(#edge-pointer)" stroke-width="2"/>
+    <path d="M11.5 3.2 C10.3 3.2 9.4 4.1 9.4 5.3 L9.4 15.6 L7.6 13.8 C6.7 12.9 5.2 13.0 4.4 14.0 C3.7 14.9 3.9 16.3 4.8 17.1 L10.5 23.6 C11.7 25.0 13.4 25.8 15.3 25.8 L20.2 25.8 C23.3 25.8 25.6 23.3 25.6 20.1 L25.6 13.4 C25.6 12.2 24.7 11.3 23.5 11.3 C22.8 11.3 22.2 11.6 21.8 12.1 C21.5 11.1 20.6 10.4 19.5 10.4 C18.8 10.4 18.1 10.8 17.7 11.3 C17.4 10.3 16.5 9.6 15.4 9.6 C14.7 9.6 14.0 9.9 13.6 10.5 L13.6 5.3 C13.6 4.1 12.7 3.2 11.5 3.2 Z" fill="url(#grad-pointer)" stroke="{c4}" stroke-width="1.6" stroke-linejoin="round"/>
   </g>
 </svg>`,
-        hotspot: '8 2'
+        hotspot: '11 3'
     },
     text: {
         template: `
-<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <defs>
-    <radialGradient id="grad-text"><stop offset="0%" stop-color="{c1}"/><stop offset="70%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></radialGradient>
-    <linearGradient id="edge-text"><stop offset="0%" stop-color="{c4}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <filter id="sdw-text" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="1.5" result="offsetBlur"/><feFlood flood-color="#000" flood-opacity="0.5" result="offsetColor"/><feComposite in="offsetColor" in2="offsetBlur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="grad-text" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="{c1}"/><stop offset="50%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
+    <filter id="sdw-text" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#050814" flood-opacity="0.5"/></filter>
   </defs>
   <g filter="url(#sdw-text)">
-    <path d="M8 3c.9 0 1.6.3 2.1.6.1.1.3.2.4.3.1-.1.3-.2.4-.3.5-.3 1.2-.6 2.1-.6.6 0 .6 1-0 1-.6 0-1.1.2-1.5.4-.2.1-.3.2-.4.3v5.8h1c.5 0 .5 1 0 1H11v5.8c.1.1.2.2.4.3.4.2.9.4 1.5.4.6 0 .6 1 0 1-1.1-.6-1.9-.8-2.5-1.1-.5.3-1.4.5-2.5 1.1-.5 0-.5-1 0-1 .6 0 1.1-.2 1.5-.4.2-.1.4-.2.4-.3V11.5H9c-.5 0-.5-1 0-1h1V4.7c-.1-.1-.2-.2-.4-.3-.4-.2-.9-.4-1.5-.4-.5 0-.5-1 0-1z" fill="url(#grad-text)" stroke="url(#edge-text)" stroke-width="1"/>
+    <path d="M11.5 6.5 C13.2 6.5 14.8 7.1 16 8.2 C17.2 7.1 18.8 6.5 20.5 6.5 M16 8.2 L16 23.8 M11.5 25.5 C13.2 25.5 14.8 24.9 16 23.8 C17.2 24.9 18.8 25.5 20.5 25.5 M13.2 16 L18.8 16" fill="none" stroke="{c4}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M11.5 6.5 C13.2 6.5 14.8 7.1 16 8.2 C17.2 7.1 18.8 6.5 20.5 6.5 M16 8.2 L16 23.8 M11.5 25.5 C13.2 25.5 14.8 24.9 16 23.8 C17.2 24.9 18.8 25.5 20.5 25.5 M13.2 16 L18.8 16" fill="none" stroke="url(#grad-text)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>`,
         hotspot: '16 16'
     },
     grabbing: {
         template: `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <defs>
-    <radialGradient id="grad-grabbing"><stop offset="0%" stop-color="{c1}"/><stop offset="70%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></radialGradient>
-    <linearGradient id="edge-grabbing"><stop offset="0%" stop-color="{c4}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <filter id="sdw-grabbing" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="8" result="blur"/><feOffset in="blur" dx="8" dy="8" result="offsetBlur"/><feFlood flood-color="#000" flood-opacity="0.4" result="offsetColor"/><feComposite in="offsetColor" in2="offsetBlur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="grad-grabbing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{c1}"/><stop offset="50%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
+    <filter id="sdw-grabbing" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#050814" flood-opacity="0.45"/></filter>
   </defs>
   <g filter="url(#sdw-grabbing)">
-    <path d="M188 80a27.8 27.8 0 00-13.4 3.4A28 28 0 00128 72.4 28 28 0 0080 92v16H68a28 28 0 00-28 28v16a88 88 0 00176 0V108a28 28 0 00-28-28zm12 72a72 72 0 01-144 0v-20a12 12 0 0112-12H80v24a8 8 0 0016 0V92a12 12 0 0124 0v32a8 8 0 0016 0V92a12 12 0 0124 0v32a8 8 0 0016 0V108a12 12 0 0124 0z" fill="url(#grad-grabbing)" stroke="url(#edge-grabbing)" stroke-width="2"/>
+    <path d="M9.5 11.2 C9.5 9.9 10.5 8.9 11.7 8.9 C12.5 8.9 13.2 9.3 13.6 10.0 C14.0 9.1 14.9 8.5 15.9 8.5 C16.9 8.5 17.8 9.1 18.2 10.0 C18.6 9.3 19.4 8.9 20.2 8.9 C21.5 8.9 22.5 9.9 22.5 11.2 L22.5 11.8 C22.9 11.5 23.4 11.3 23.9 11.3 C25.1 11.3 26.0 12.2 26.0 13.4 L26.0 19.6 C26.0 23.6 22.8 26.8 18.8 26.8 L14.8 26.8 C12.4 26.8 10.2 25.6 8.9 23.6 L6.2 19.3 C5.5 18.2 5.9 16.7 7.1 16.1 C7.9 15.7 8.9 15.9 9.5 16.6 L9.5 11.2 Z" fill="url(#grad-grabbing)" stroke="{c4}" stroke-width="1.6" stroke-linejoin="round"/>
   </g>
 </svg>`,
         hotspot: '16 16'
     },
     ew_resize: {
         template: `
-<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <defs>
-    <radialGradient id="grad-ew-resize"><stop offset="0%" stop-color="{c1}"/><stop offset="70%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></radialGradient>
-    <linearGradient id="edge-ew-resize"><stop offset="0%" stop-color="{c4}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <filter id="sdw-ew-resize" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="1.5" result="offsetBlur"/><feFlood flood-color="#000" flood-opacity="0.5" result="offsetColor"/><feComposite in="offsetColor" in2="offsetBlur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="grad-ew-resize" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="{c1}"/><stop offset="50%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
+    <filter id="sdw-ew-resize" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#050814" flood-opacity="0.5"/></filter>
   </defs>
   <g filter="url(#sdw-ew-resize)">
-    <path d="M4 16h24M10 11L4 16l6 5m12-10l6 5-6 5" fill="none" stroke="url(#grad-ew-resize)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 16 L27 16 M10 11 L4.5 16 L10 21 M22 11 L27.5 16 L22 21" fill="none" stroke="{c4}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M5 16 L27 16 M10 11 L4.5 16 L10 21 M22 11 L27.5 16 L22 21" fill="none" stroke="url(#grad-ew-resize)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>`,
         hotspot: '16 16'
     },
     se_resize: {
         template: `
-<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
   <defs>
-    <radialGradient id="grad-se-resize"><stop offset="0%" stop-color="{c1}"/><stop offset="70%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></radialGradient>
-    <linearGradient id="edge-se-resize"><stop offset="0%" stop-color="{c4}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
-    <filter id="sdw-se-resize" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/><feOffset in="blur" dx="1.5" dy="1.5" result="offsetBlur"/><feFlood flood-color="#000" flood-opacity="0.5" result="offsetColor"/><feComposite in="offsetColor" in2="offsetBlur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="grad-se-resize" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="{c1}"/><stop offset="50%" stop-color="{c2}"/><stop offset="100%" stop-color="{c3}"/></linearGradient>
+    <filter id="sdw-se-resize" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#050814" flood-opacity="0.5"/></filter>
   </defs>
   <g filter="url(#sdw-se-resize)">
-    <path d="M6 6 L26 26 M19 6 L6 6 L6 19 M13 26 L26 26 L26 13" fill="none" stroke="url(#grad-se-resize)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7 7 L25 25 M16 7 L7 7 L7 16 M16 25 L25 25 L25 16" fill="none" stroke="{c4}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7 7 L25 25 M16 7 L7 7 L7 16 M16 25 L25 25 L25 16" fill="none" stroke="url(#grad-se-resize)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>`,
         hotspot: '16 16'

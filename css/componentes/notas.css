@@ -198,7 +198,7 @@
     display: flex;
     flex-direction: row;
     flex-shrink: 0;
-    gap: 4px;
+    gap: 3px;
     margin-top: 8px;
     border-top: 1px solid rgba(0, 0, 0, 0.08);
     padding-top: 10px;
@@ -211,7 +211,7 @@
     flex: 1;
     position: relative;
     display: flex;
-    height: 12px;
+    height: 17px;
     background-color: rgba(255, 255, 255, 0.25);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 999px;
@@ -225,13 +225,13 @@
     height: 100%;
     transition: all 0.2s ease;
     background-color: transparent;
-    font-size: 0;
+    font-size: 4.4px;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     text-transform: uppercase;
-    letter-spacing: 0.2px;
+    letter-spacing: 0;
     color: rgba(0, 0, 0, 0.78);
     overflow: hidden;
     white-space: nowrap;
@@ -242,7 +242,7 @@
 }
 
 .stickynote-tab-part.empty {
-    opacity: 0.45;
+    opacity: 0.55;
 }
 
 .stickynote-tab-part.filled {
@@ -251,18 +251,18 @@
 }
 
 .stickynote-tabs:hover .stickynote-tab:hover {
-    flex: 2.4;
+    flex: 1.55;
     height: 18px;
     transform: translateY(-1px);
     border-color: rgba(255, 255, 255, 0.65);
 }
 
 .stickynote-tabs:hover .stickynote-tab:hover .stickynote-tab-part {
-    font-size: 6.5px;
+    font-size: 5.5px;
 }
 
 .stickynote-tab.active {
-    flex: 2.6;
+    flex: 1.65;
     height: 18px;
     background-color: rgba(255, 255, 255, 0.94);
     border-color: #ffffff;
@@ -273,7 +273,7 @@
 .stickynote-tab.active .stickynote-tab-part {
     background-color: transparent !important;
     color: #1d1d1f;
-    font-size: 6.5px;
+    font-size: 5.8px;
     opacity: 1;
 }
 
