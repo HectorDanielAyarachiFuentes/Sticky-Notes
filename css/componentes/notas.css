@@ -803,6 +803,7 @@
 /* --- PESTAÃ‘A DE PAPELERA --- */
 #trash-list-container {
     margin-top: 15px;
+    padding: 0 4px 12px 0;
     flex-grow: 1;
     overflow-y: auto;
     display: flex;
@@ -810,17 +811,21 @@
     gap: 12px;
 }
 
+#trash-boards-container,
+#trash-notes-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
 .trash-section-title {
-    font-weight: bold;
+    font-weight: 700;
+    font-size: 0.92em;
     color: var(--text-light);
     opacity: 0.9;
-    margin: 20px 0 10px 0;
-    /* Para bordes con gradiente, se usa border-image. Si no, fallback a color sÃ³lido. */
-    border-bottom: 1px solid rgba(60, 60, 67, 0.2);
-    border-image: var(--border-color) 1;
-    /* Aplicar el gradiente como borde */
-    border-image-slice: 1;
-    padding-bottom: 5px;
+    margin: 14px 0 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 6px;
 }
 
 .trash-section-title:first-child {
@@ -828,30 +833,40 @@
 }
 
 .empty-trash-message {
-    opacity: 0.7;
+    opacity: 0.6;
+    font-size: 0.88em;
     text-align: center;
+    padding: 12px 0;
 }
 
 .trash-item {
-    background: var(--surface-dark);
-    /* Usamos el gradiente */
-    padding: 12px;
-    border-radius: 6px;
-    border-left: 4px solid var(--color-accent);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 13px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 3px solid var(--color-accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.trash-item:hover {
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .trash-item-title {
-    font-weight: bold;
-    margin-bottom: 5px;
+    font-weight: 700;
+    font-size: 0.95em;
+    margin-bottom: 4px;
+    color: #fff;
 }
 
 .trash-item-content {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    opacity: 0.8;
-    margin-bottom: 10px;
-    font-size: 0.85em;
+    opacity: 0.7;
+    margin-bottom: 12px;
+    font-size: 0.82em;
 }
 
 .trash-item-actions {
@@ -860,21 +875,47 @@
 }
 
 .trash-item-actions button {
-    padding: 6px 10px;
+    padding: 7px 10px;
     font-size: 0.8em;
+    font-weight: 600;
     margin-top: 0;
-    /* Anular el margen de .tab-content button */
     flex: 1;
-    background: var(--surface-dark);
-    /* Usamos el gradiente */
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    transition: transform 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
 }
 
 .trash-item-actions button.restore {
-    background-color: var(--color-success);
+    background: rgba(52, 199, 89, 0.2);
+    border-color: rgba(52, 199, 89, 0.45);
+    color: #6ee794;
+}
+
+.trash-item-actions button.restore:hover {
+    background: rgba(52, 199, 89, 0.32);
+    transform: translateY(-1px);
+}
+
+.trash-item-actions button.delete-perm {
+    background: rgba(255, 69, 58, 0.16);
+    border-color: rgba(255, 69, 58, 0.4);
+    color: #ff8078;
+}
+
+.trash-item-actions button.delete-perm:hover {
+    background: rgba(255, 69, 58, 0.28);
+    transform: translateY(-1px);
 }
 
 #empty-trash-btn {
-    background-color: var(--color-accent);
+    background: linear-gradient(60deg, rgba(255, 69, 58, 0.85), rgba(255, 149, 0, 0.85));
+    border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 /* --- POPOVER DE PALETA DE COLORES --- */

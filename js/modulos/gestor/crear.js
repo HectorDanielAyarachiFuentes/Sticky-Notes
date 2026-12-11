@@ -16,7 +16,7 @@ const boardTemplates = {
     kanban: {
         name: 'Kanban',
         description: 'Organiza tareas en columnas de progreso.',
-        icon: '📊',
+        icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></svg>`,
         notes: [
             { title: 'Por Hacer', content: '', x: 50, y: 20, width: 300, height: 600, color: '#E9EBEE', rotation: 0 },
             { title: 'En Proceso', content: '', x: 400, y: 20, width: 300, height: 600, color: '#E9EBEE', rotation: 0 },
@@ -26,7 +26,7 @@ const boardTemplates = {
     swot: {
         name: 'FODA',
         description: 'Analiza fortalezas, oportunidades, debilidades y amenazas.',
-        icon: '🧭',
+        icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>`,
         notes: [
             { title: 'Fortalezas', content: '', x: 50, y: 50, width: 350, height: 250, color: '#C8E6C9', rotation: -1 },
             { title: 'Oportunidades', content: '', x: 450, y: 50, width: 350, height: 250, color: '#BBDEFB', rotation: 1 },
@@ -37,7 +37,7 @@ const boardTemplates = {
     mindmap: {
         name: 'Mapa Mental',
         description: 'Inicia una lluvia de ideas desde un concepto central.',
-        icon: '🧠',
+        icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M9.8 10.2L6.6 7.4M14.2 10.2l3.2-2.8M9.8 13.8l-3.2 2.8M14.2 13.8l3.2 2.8"/></svg>`,
         notes: [
             { title: 'Idea Central', content: '', x: 400, y: 300, width: 250, height: 150, color: '#B2EBF2', rotation: 0 },
         ]
@@ -45,7 +45,7 @@ const boardTemplates = {
     eisenhower: {
         name: 'Eisenhower',
         description: 'Prioriza tareas por urgencia e importancia.',
-        icon: '⚖️',
+        icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`,
         notes: [
             { title: 'Urgente / Importante', content: '(Hacer)', x: 50, y: 50, width: 400, height: 300, color: '#FFCDD2', rotation: 0.5 },
             { title: 'No Urgente / Importante', content: '(Planificar)', x: 500, y: 50, width: 400, height: 300, color: '#BBDEFB', rotation: -0.5 },
@@ -56,7 +56,7 @@ const boardTemplates = {
     retro: {
         name: 'Retrospectiva',
         description: 'Reflexiona sobre lo bueno, lo malo y las acciones a tomar.',
-        icon: '🎯',
+        icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
         notes: [
             { title: '¿Qué salió bien? 👍', content: '', x: 50, y: 20, width: 300, height: 600, color: '#C8E6C9', rotation: 0 },
             { title: '¿Qué se puede mejorar? 🤔', content: '', x: 400, y: 20, width: 300, height: 600, color: '#BBDEFB', rotation: 0 },
@@ -90,7 +90,7 @@ export function initializeCreateTab(appStateRef, switchBoardFunc, maxZIndexProvi
     // Configurar botón de nuevo tablero en blanco
     const addBoardBtn = document.createElement('button');
     addBoardBtn.id = 'add-board-btn';
-    addBoardBtn.innerHTML = '<span class="icon">🎪</span> Nuevo Tablero';
+    addBoardBtn.innerHTML = '<span class="icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-3px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span> Nuevo Tablero';
     addBoardBtn.addEventListener('click', addNewBoard);
     createTabContent.appendChild(addBoardBtn);
 

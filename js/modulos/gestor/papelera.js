@@ -105,18 +105,30 @@ export function renderTrash() {
             const item = document.createElement('div');
             item.className = 'trash-item';
             const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = note.tabs.map(t => `${t.title} ${t.content}`).join(' ');
+            tempDiv.innerHTML = note.tabs.map(t => `${t.title || ''} ${t.content || ''}`).join(' ');
             const noteText = (tempDiv.textContent || tempDiv.innerText || "").trim();
-            const titleText = note.tabs[note.activeTab]?.title || noteText.substring(0, 30) || 'Nota sin título';
+            const rawTitle = note.tabs[note.activeTab]?.title || '';
+            const titleTemp = document.createElement('div');
+            titleTemp.innerHTML = rawTitle;
+            const titleText = (titleTemp.textContent || titleTemp.innerText || '').trim() || noteText.substring(0, 30) || 'Nota sin título';
 
-            item.innerHTML = `
-                <div class="trash-item-title">${titleText}</div>
-                <div class="trash-item-content">${noteText}</div>
-                <div class="trash-item-actions">
-                    <button class="restore" data-note-id="${note.id}">Restaurar</button>
-                    <button class="delete-perm" data-note-id="${note.id}">Borrar</button>
-                </div>
+            const titleEl = document.createElement('div');
+            titleEl.className = 'trash-item-title';
+            titleEl.textContent = titleText;
+
+            const contentEl = document.createElement('div');
+            contentEl.className = 'trash-item-content';
+            contentEl.textContent = noteText || 'Sin contenido';
+
+            const actionsEl = document.createElement('div');
+            actionsEl.className = 'trash-item-actions';
+            actionsEl.innerHTML = `
+                <button class="restore" data-note-id="${note.id}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
+                <button class="delete-perm" data-note-id="${note.id}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> Borrar</button>
             `;
+            item.appendChild(titleEl);
+            item.appendChild(contentEl);
+            item.appendChild(actionsEl);
             DOM.trashNotesContainer.appendChild(item);
         });
 

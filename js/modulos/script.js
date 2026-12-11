@@ -354,7 +354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             mainInfo.appendChild(dateSpan);
             const buttonsContainer = document.createElement('div');
             buttonsContainer.className = 'board-item-buttons';
-            buttonsContainer.innerHTML = `<button class="board-item-btn" title="Editar nombre">✏️</button><button class="board-item-btn" title="Eliminar tablero">🗑️</button>`;
+            buttonsContainer.innerHTML = `<button class="board-item-btn" title="Editar nombre" aria-label="Editar nombre"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button class="board-item-btn" title="Eliminar tablero" aria-label="Eliminar tablero"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>`;
             buttonsContainer.querySelector('[title="Editar nombre"]').addEventListener('click', (e) => {
                 e.stopPropagation(); editBoardName(boardData.id);
             });

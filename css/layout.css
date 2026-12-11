@@ -53,21 +53,23 @@
     background-color: transparent;
     border: none;
     color: var(--text-light);
-    padding: 15px 5px;
-    /* Aumentamos el espaciado vertical */
-    font-size: 1.5em;
-    /* Icono aÃºn mÃ¡s grande */
+    padding: 13px 4px 11px;
+    font-size: 1em;
     border-bottom: 3px solid transparent;
     transition: all 0.2s ease;
-    opacity: 0.6;
+    opacity: 0.62;
     display: flex;
-    /* Para alinear icono y texto */
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    /* MÃ¡s espacio entre icono y texto */
     min-width: 0;
-    /* Permite que el botÃ³n se encoja */
+}
+
+.tab-btn .tab-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
 }
 
 .tab-btn:hover {
@@ -75,21 +77,51 @@
     background: var(--surface-dark);
 }
 
-/* Usamos el gradiente */
+.tab-btn:hover .tab-icon {
+    transform: translateY(-1px);
+}
+
 .tab-btn.active {
     background: var(--surface-dark);
     border-bottom-color: var(--color-primary);
-    font-weight: bold;
+    font-weight: 700;
     opacity: 1;
 }
 
-/* Usamos el gradiente */
+.tab-btn.active .tab-icon {
+    color: var(--color-primary);
+    transform: translateY(-1px);
+}
+
 .tab-btn .tab-text {
-    font-size: 0.55em;
-    /* Ajustamos el tamaÃ±o relativo al icono */
-    font-family: 'Roboto Slab', serif;
+    font-size: 11px;
+    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: 0.2px;
     white-space: nowrap;
-    /* Evita que el texto se parta en dos lÃ­neas */
+}
+
+.inline-ui-icon {
+    width: 13px;
+    height: 13px;
+    vertical-align: -2px;
+    margin-right: 4px;
+    opacity: 0.85;
+}
+
+.ctx-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    opacity: 0.85;
+}
+
+#zoom-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 #tab-content-container {
