@@ -95,6 +95,101 @@
     pointer-events: none;
 }
 
+.stickynote.locked::before {
+    content: '🔒';
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 15px;
+    opacity: 0.65;
+    z-index: 15;
+}
+
+.stickynote[style*="background-image"] {
+    background-color: transparent !important;
+}
+
+.stickynote.has-image {
+    background-image: var(--note-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 0 2000px rgba(0, 0, 0, 0.25), 0 18px 40px rgba(0,0,0,0.35);
+}
+
+.stickynote.has-image .stickynote-title,
+.stickynote.has-image .stickynote-text {
+    background: rgba(0, 0, 0, 0.38);
+    border-radius: 8px;
+    padding: 4px 7px;
+    color: #fff !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.stickynote.has-image::after {
+    content: '🖼️';
+    position: absolute;
+    top: 8px;
+    right: 40px;
+    font-size: 13px;
+    opacity: 0.75;
+    z-index: 10;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.7));
+}
+
+.stickynote.image-drop-active {
+    outline: 3px dashed var(--color-primary) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.25), 0 6px 20px rgba(0,0,0,0.3) !important;
+    transform: scale(1.02) !important;
+    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.stickynote.image-drop-active::before {
+    content: '📸 Suelta aquí';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1em;
+    font-weight: bold;
+    color: #fff;
+    background: rgba(0, 122, 255, 0.45);
+    border-radius: inherit;
+    z-index: 100;
+    pointer-events: none;
+}
+
+@keyframes rebote {
+    0% { transform: scale(0.8); opacity: 0; }
+    70% { transform: scale(1.06); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.stickynote.new-note-animation {
+    animation: rebote 0.35s ease-out;
+}
+
+@keyframes fadeOutAndShrink {
+    to { transform: scale(0.5); opacity: 0; }
+}
+
+.stickynote.deleting {
+    animation: fadeOutAndShrink 0.28s ease-out forwards;
+    pointer-events: none;
+}
+
+.stickynote.dragging {
+    box-shadow:
+        0 25px 40px rgba(0, 0, 0, 0.38),
+        0 15px 18px rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transform: scale(1.04) rotate(-1.5deg) !important;
+    z-index: 1000;
+}
+
 .stickynote-content-wrapper {
     flex: 1 1 auto;
     min-height: 0;
@@ -205,13 +300,15 @@
     cursor: default;
     padding-bottom: 2px;
     align-items: center;
+    container-type: inline-size;
+    container-name: stickynote-tabs;
 }
 
 .stickynote-tab {
     flex: 1;
     position: relative;
     display: flex;
-    height: 17px;
+    height: 18px;
     background-color: rgba(255, 255, 255, 0.25);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 999px;
@@ -225,16 +322,43 @@
     height: 100%;
     transition: all 0.2s ease;
     background-color: transparent;
-    font-size: 4.4px;
+    font-size: 0;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     text-transform: uppercase;
-    letter-spacing: 0;
+    letter-spacing: 0.2px;
     color: rgba(0, 0, 0, 0.78);
     overflow: hidden;
     white-space: nowrap;
+}
+
+/* Versión minimalista con iconos para notas compactas */
+.stickynote-tab-part[data-part="title"]::before,
+.stickynote-tab-part[data-part="content"]::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    background-color: currentColor;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    flex-shrink: 0;
+}
+
+.stickynote-tab-part[data-part="title"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3h10v2.2H9.2V13H6.8V5.2H3V3z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3h10v2.2H9.2V13H6.8V5.2H3V3z'/%3E%3C/svg%3E");
+}
+
+.stickynote-tab-part[data-part="content"]::before {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3.5h12v1.8H2V3.5zm0 3.6h12v1.8H2V7.1zm0 3.6h8.5v1.8H2v-1.8z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3.5h12v1.8H2V3.5zm0 3.6h12v1.8H2V7.1zm0 3.6h8.5v1.8H2v-1.8z'/%3E%3C/svg%3E");
 }
 
 .stickynote-tab-part[data-part="title"] {
@@ -242,7 +366,7 @@
 }
 
 .stickynote-tab-part.empty {
-    opacity: 0.55;
+    opacity: 0.45;
 }
 
 .stickynote-tab-part.filled {
@@ -251,19 +375,13 @@
 }
 
 .stickynote-tabs:hover .stickynote-tab:hover {
-    flex: 1.55;
-    height: 18px;
+    flex: 2.2;
     transform: translateY(-1px);
     border-color: rgba(255, 255, 255, 0.65);
 }
 
-.stickynote-tabs:hover .stickynote-tab:hover .stickynote-tab-part {
-    font-size: 5.5px;
-}
-
 .stickynote-tab.active {
-    flex: 1.65;
-    height: 18px;
+    flex: 2.4;
     background-color: rgba(255, 255, 255, 0.94);
     border-color: #ffffff;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
@@ -273,8 +391,34 @@
 .stickynote-tab.active .stickynote-tab-part {
     background-color: transparent !important;
     color: #1d1d1f;
-    font-size: 5.8px;
     opacity: 1;
+}
+
+/* En notas medianas (>=150px de barra), la pestaña activa/hover muestra texto completo */
+@container stickynote-tabs (min-width: 150px) {
+    .stickynote-tab.active .stickynote-tab-part,
+    .stickynote-tabs:hover .stickynote-tab:hover .stickynote-tab-part {
+        font-size: 5.5px;
+        padding: 0 3px;
+    }
+    .stickynote-tab.active .stickynote-tab-part::before,
+    .stickynote-tabs:hover .stickynote-tab:hover .stickynote-tab-part::before {
+        display: none;
+    }
+}
+
+/* En notas anchas (>=260px de barra), todas las pestañas muestran texto completo */
+@container stickynote-tabs (min-width: 260px) {
+    .stickynote-tab {
+        flex: 1;
+    }
+    .stickynote-tab-part {
+        font-size: 5.5px;
+        padding: 0 2px;
+    }
+    .stickynote-tab-part::before {
+        display: none;
+    }
 }
 
 /* --- Contenedor para los botones de conexion --- */

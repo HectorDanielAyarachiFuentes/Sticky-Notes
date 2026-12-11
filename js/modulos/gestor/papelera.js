@@ -67,20 +67,24 @@ export function moveNoteToTrash(noteId) {
         // Guardamos el estado sin la nota, antes de la animación para que quede persistente
         Callbacks.saveState();
 
-        // --- ELIMINACIÓN VISUAL (Asincrónica al terminar la animación) ---
-        noteElement.addEventListener('animationend', () => {
-            // Eliminar visualmente las líneas usando el callback
+        // --- ELIMINACIÓN VISUAL (Asincrónica al terminar la animación + fallback seguro) ---
+        let finalized = false;
+        const finalizeVisualRemoval = () => {
+            if (finalized) return;
+            finalized = true;
             Callbacks.removeLinesForNote(noteId);
             noteElement.remove();
 
             Callbacks.showToast('Nota movida a la papelera.');
 
-            // Actualizar la vista de la papelera si está abierta
             const trashTabContent = document.getElementById('tab-content-trash');
             if (trashTabContent && trashTabContent.classList.contains('active')) {
                 renderTrash();
             }
-        }, { once: true });
+        };
+
+        noteElement.addEventListener('animationend', finalizeVisualRemoval, { once: true });
+        setTimeout(finalizeVisualRemoval, 350);
     }
 
     Callbacks.hideContextMenu();
