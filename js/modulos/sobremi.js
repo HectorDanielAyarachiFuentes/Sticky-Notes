@@ -94,6 +94,10 @@ export function initializeAboutModalFeature() {
     }
 
     const openModal = () => {
+        const aboutImg = aboutModal.querySelector('.about-modal-img');
+        if (aboutImg && !aboutImg.src && aboutImg.dataset.src) {
+            aboutImg.src = aboutImg.dataset.src;
+        }
         if (!audioContext) {
             setupAudioVisualizer();
         }

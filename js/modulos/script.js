@@ -3,6 +3,7 @@ import { initializeTableros, switchBoard, deleteBoard } from './gestor/tableros.
 import { initializeNotasDOM, renderActiveBoard, createStickyNoteElement, bringToFront, isColorDark } from './gestor/notasDOM.js';
 import { initializeHotkeys } from './gestor/atajosTeclado.js';
 import { sanitizeHTML } from './utilidades/sanitizar.js';
+import { saveNoteImage, getNoteImage } from './utilidades/imagenDB.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     // Inicializar atajos globales
@@ -620,10 +621,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (currentBoard.backgroundNotes) {
             sticky.style.backgroundImage = currentBoard.backgroundNotes;
         }
-        // --- IMAGEN: Aplicar imagen de fondo de la nota si existe ---
+        // --- IMAGEN: Cargar desde IndexedDB o migrar desde Base64 legacy ---
         if (noteData.image) {
             sticky.style.setProperty('--note-image', `url('${noteData.image}')`);
             sticky.classList.add('has-image');
+            saveNoteImage(noteData.id, noteData.image).then(ok => {
+                if (ok) {
+                    noteData.imageRef = noteData.id;
+                    delete noteData.image;
+                    saveState();
+                }
+            });
+        } else if (noteData.imageRef) {
+            if (noteData.imageMini) {
+                sticky.style.setProperty('--note-image', `url('${noteData.imageMini}')`);
+                sticky.classList.add('has-image');
+            }
+            getNoteImage(noteData.imageRef).then(fullUrl => {
+                if (fullUrl) {
+                    sticky.style.setProperty('--note-image', `url('${fullUrl}')`);
+                    sticky.classList.add('has-image');
+                }
+            });
         }
         const title = document.createElement("div");
         title.contentEditable = !noteData.locked;
@@ -1791,10 +1810,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (isHorizontal) {
                 const focusX = dockPointerX !== null ? dockPointerX : containerRect.left + containerRect.width / 2;
                 const radius = 150;
-                notes.forEach(note => {
+                // Lectura en lote antes de escribir estilos (evita layout thrashing)
+                const rects = Array.from(notes, n => n.getBoundingClientRect());
+                notes.forEach((note, i) => {
+                    const rect = rects[i];
                     note.style.removeProperty('--dock-rx');
                     note.style.removeProperty('--dock-ty');
-                    const rect = note.getBoundingClientRect();
                     if (rect.right < containerRect.left - radius || rect.left > containerRect.right + radius) {
                         note.style.setProperty('--dock-ry', rect.left < focusX ? '36deg' : '-36deg');
                         note.style.setProperty('--dock-tx', rect.left < focusX ? '-14px' : '14px');
@@ -1807,7 +1828,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const absDist = Math.abs(signedDist);
                     const influence = 0.5 * (1 + Math.cos(Math.PI * absDist));
 
-                    // Apertura tipo acordeón en X + abanico 3D en Y
                     const ry = -Math.tanh(signedDist * 2.2) * 38;
                     const tx = Math.tanh(signedDist * 2.4) * 14;
                     const tz = influence * 22;
@@ -1827,11 +1847,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const focusY = dockPointerY !== null ? dockPointerY : containerRect.top + containerRect.height / 2;
             const radius = 140;
+            // Lectura en lote antes de escribir estilos (evita layout thrashing)
+            const rects = Array.from(notes, n => n.getBoundingClientRect());
 
-            notes.forEach(note => {
+            notes.forEach((note, i) => {
+                const rect = rects[i];
                 note.style.removeProperty('--dock-ry');
                 note.style.removeProperty('--dock-tx');
-                const rect = note.getBoundingClientRect();
                 if (rect.bottom < containerRect.top - radius || rect.top > containerRect.bottom + radius) {
                     note.style.setProperty('--dock-rx', rect.top < focusY ? '34deg' : '-34deg');
                     note.style.setProperty('--dock-ty', rect.top < focusY ? '-14px' : '14px');
@@ -1844,7 +1866,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const absDist = Math.abs(signedDist);
                 const influence = 0.5 * (1 + Math.cos(Math.PI * absDist));
 
-                // Apertura suave tipo acordeón: las notas se separan del foco y rotan en 3D
                 const rx = -Math.tanh(signedDist * 2.2) * 36;
                 const ty = Math.tanh(signedDist * 2.4) * 14;
                 const tz = influence * 24;

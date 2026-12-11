@@ -837,9 +837,9 @@ body.sidebar-resizing * {
     height: calc(100vh - 32px);
     margin: 16px -88px 16px 16px;
     padding: 12px 0 12px;
-    background: rgba(18, 22, 38, 0.62);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    backdrop-filter: blur(24px) saturate(1.8);
+    background: rgba(18, 22, 38, 0.68);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 36px;
@@ -1918,9 +1918,9 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
         gap: 10px !important;
         overflow: hidden !important;
         border-radius: 36px !important;
-        background: rgba(18, 22, 38, 0.62) !important;
-        -webkit-backdrop-filter: blur(24px) saturate(1.8) !important;
-        backdrop-filter: blur(24px) saturate(1.8) !important;
+        background: rgba(18, 22, 38, 0.68) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(1.6) !important;
+        backdrop-filter: blur(14px) saturate(1.6) !important;
         border: 1px solid rgba(255, 255, 255, 0.18) !important;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
         animation: aero-palette-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.15s both !important;
@@ -1997,7 +1997,6 @@ body:not(.palette-pinned) #board-manager.collapsed~#note-palette {
         transform-origin: center center !important;
         transform: perspective(560px) rotateY(var(--dock-ry, 0deg)) translateX(var(--dock-tx, 0px)) translateZ(var(--dock-tz, 0px)) !important;
         transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
-        will-change: transform;
     }
 
     /* La primera nota no tiene margen negativo */
@@ -2113,9 +2112,9 @@ body.no-palette-transition #board-container {
     width: 224px;
     padding: 14px;
     border-radius: 18px;
-    background: rgba(16, 20, 36, 0.88);
-    -webkit-backdrop-filter: blur(24px) saturate(1.8);
-    backdrop-filter: blur(24px) saturate(1.8);
+    background: rgba(16, 20, 36, 0.90);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     color: #f2f2f7;

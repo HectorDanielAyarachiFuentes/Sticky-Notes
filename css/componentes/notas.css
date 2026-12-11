@@ -10,7 +10,6 @@
     left: 50%;
     margin-left: -22px;
     border: none;
-    will-change: transform;
     transform-origin: center center;
     transform: perspective(520px) rotateX(var(--dock-rx, 26deg)) translateY(var(--dock-ty, 0px)) translateZ(var(--dock-tz, 0px));
     animation: paletteEntrance 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;

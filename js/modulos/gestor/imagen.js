@@ -1,3 +1,5 @@
+import { saveNoteImage, deleteNoteImage } from '../utilidades/imagenDB.js';
+
 /**
  * Módulo de Gestión de Imágenes en Notas.
  * Permite adjuntar imágenes a notas individuales via:
@@ -48,8 +50,14 @@ function compressImage(file, maxWidth, quality) {
  * @param {string}      miniDataUrl   - DataURL en miniatura para URLs.
  * @param {Function}    saveState     - Callback para persistir el estado.
  */
-function applyImageToNote(noteEl, noteData, fullDataUrl, miniDataUrl, saveState) {
-    noteData.image = fullDataUrl;
+async function applyImageToNote(noteEl, noteData, fullDataUrl, miniDataUrl, saveState) {
+    const savedInDb = await saveNoteImage(noteData.id, fullDataUrl);
+    if (savedInDb) {
+        noteData.imageRef = noteData.id;
+        delete noteData.image;
+    } else {
+        noteData.image = fullDataUrl;
+    }
     noteData.imageMini = miniDataUrl;
     saveState();
 
@@ -78,7 +86,7 @@ async function processAndAttachImage(file, noteData, noteEl, saveState, showToas
             compressImage(file, 500, 0.7),
             compressImage(file, 200, 0.4),
         ]);
-        applyImageToNote(noteEl, noteData, fullDataUrl, miniDataUrl, saveState);
+        await applyImageToNote(noteEl, noteData, fullDataUrl, miniDataUrl, saveState);
         showToast('🖼️ Imagen adjuntada a la nota.');
     } catch (err) {
         console.error('Error al procesar imagen:', err);
@@ -171,6 +179,8 @@ export function removeNoteImage(appState, noteId, board, saveState) {
     if (!noteData) return;
     delete noteData.image;
     delete noteData.imageMini;
+    delete noteData.imageRef;
+    deleteNoteImage(noteId);
     saveState();
     const noteEl = board.querySelector(`.stickynote[data-note-id="${noteId}"]`);
     if (noteEl) {

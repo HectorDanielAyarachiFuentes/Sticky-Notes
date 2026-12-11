@@ -379,7 +379,7 @@ function toggleRainbowMode(isActive) {
         _rainbowFrameIndex = 0;
         animateRainbow();
     } else if (!isActive && rainbowAnimationId) {
-        clearTimeout(rainbowAnimationId);
+        cancelAnimationFrame(rainbowAnimationId);
         rainbowAnimationId = null;
         _rainbowFrameCache = []; // Liberar memoria
         // Al desactivar, vuelve al color seleccionado
@@ -387,12 +387,21 @@ function toggleRainbowMode(isActive) {
     }
 }
 
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rainbowAnimationId) {
+        cancelAnimationFrame(rainbowAnimationId);
+        rainbowAnimationId = null;
+    } else if (!document.hidden && isRainbowModeActive && isMouseMoving && !rainbowAnimationId) {
+        animateRainbow();
+    }
+});
+
 /**
  * Bucle de animación para el modo arcoíris.
  * Ultra-optimizado: usa frames pre-computados — costo mínimo, solo array lookup.
  */
 function animateRainbow() {
-    if (!isRainbowModeActive || !isMouseMoving) {
+    if (!isRainbowModeActive || !isMouseMoving || document.hidden) {
         rainbowAnimationId = null;
         return;
     }
